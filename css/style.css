@@ -191,8 +191,9 @@ html, body {
   gap: 4px;
   font-family: var(--font-heading);
   font-size: 10px;
-  padding: 5px 8px;
-  min-height: 32px;
+  padding: 4px 8px;
+  min-height: 34px;
+  height: 34px;
   border: var(--border-width) solid var(--border-color);
   background: var(--mustard);
   color: #2B2B2B;
@@ -204,6 +205,14 @@ html, body {
 .coin-pill:active {
   transform: translate(1px, 1px);
   box-shadow: none;
+}
+
+#quick-theme-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 34px;
+  min-height: 34px;
+  font-size: 9px;
 }
 
 .live-clock {
@@ -1636,9 +1645,189 @@ html, body {
 }
 
 /* ==========================================================================
+   HERO RPG HUD, SKILLS, ACHIEVEMENTS & FEELINGS (LIFEUP PRO FEATURES)
+   ========================================================================== */
+.hero-hud-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hero-bars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.hero-bar-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hero-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-heading);
+  font-size: 8px;
+  color: var(--ink-dim);
+}
+
+.task-diff-tag {
+  font-family: var(--font-heading);
+  font-size: 8px;
+  padding: 2px 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+}
+
+.task-diff-tag.hard {
+  background: var(--mustard);
+  color: #2B2B2B;
+}
+
+.task-diff-tag.epic {
+  background: var(--tomato);
+  color: #FFF;
+}
+
+.task-count-btn {
+  font-family: var(--font-heading);
+  font-size: 9px !important;
+  min-height: 34px !important;
+  padding: 4px 8px !important;
+  flex-shrink: 0;
+}
+
+.rpg-skills-list,
+.achievements-list,
+.feelings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.skill-stat-row {
+  padding: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.skill-stat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 17px;
+}
+
+.custom-ach-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.achievement-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  background: var(--bg-subtle);
+  border: var(--border-width) solid var(--border-color);
+  opacity: 0.78;
+}
+
+.achievement-row.unlocked {
+  opacity: 1;
+  background: var(--bg-card);
+  border-color: var(--teal);
+}
+
+.achievement-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.achievement-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.achievement-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.achievement-title {
+  font-family: var(--font-heading);
+  font-size: 10px;
+}
+
+.achievement-desc {
+  font-size: 15px;
+  color: var(--ink-dim);
+  line-height: 1.15;
+}
+
+.achievement-rewards {
+  font-size: 14px;
+  color: var(--mustard);
+  font-weight: bold;
+}
+
+.achievement-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.feeling-entry-row {
+  padding: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feeling-entry-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  color: var(--ink-dim);
+}
+
+.feeling-entry-text {
+  font-size: 18px;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+/* ==========================================================================
    MOBILE RESPONSIVE LAYOUT CLEANUP
    ========================================================================== */
 @media (max-width: 480px) {
+  .hero-bars-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
   .tab-view {
     padding: 10px;
     gap: 11px;

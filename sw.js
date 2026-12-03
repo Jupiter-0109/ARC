@@ -4,7 +4,7 @@
  * and IndexedDB task completion on action click.
  */
 
-const CACHE_NAME = 'arc-cache-v1.4.0';
+const CACHE_NAME = 'arc-cache-v1.5.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -19,6 +19,7 @@ const PRECACHE_ASSETS = [
   './js/sound.js',
   './js/shield.js',
   './js/economy.js',
+  './js/rpg.js',
   './js/db.js',
   './js/ui.js',
   './js/timer.js',
@@ -115,7 +116,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Static local assets: Cache-First with Network fallback
+  // 3. Same-origin code/styles/manifest: Network-First (prevents HTML/CSS/JS version skew)
+  const isCodeOrManifest =
+    url.origin === self.location.origin &&
+    /\.(html|css|js|webmanifest)$/i.test(url.pathname);
+
+  if (isCodeOrManifest) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // 4. Other static local assets (icons, images): Cache-First with Network fallback
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
       if (cachedResponse) {
@@ -213,7 +236,7 @@ self.addEventListener('notificationclick', (event) => {
  */
 function markTaskCompletedInDB(taskId) {
   return new Promise((resolve) => {
-    const request = indexedDB.open('ARC_DB', 1);
+    const request = indexedDB.open('ARC_DB');
 
     request.onsuccess = (event) => {
       const db = event.target.result;

@@ -4,7 +4,7 @@
  */
 
 const DB_NAME = 'ARC_DB';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let dbInstance = null;
 
@@ -88,6 +88,17 @@ export function openDB() {
         const ledgerStore = db.createObjectStore('coinLedger', { keyPath: 'id' });
         ledgerStore.createIndex('by_date', 'date', { unique: false });
         ledgerStore.createIndex('by_type', 'type', { unique: false });
+      }
+
+      // 9. Achievements Store (Built-in + Custom Milestones)
+      if (!db.objectStoreNames.contains('achievements')) {
+        db.createObjectStore('achievements', { keyPath: 'id' });
+      }
+
+      // 10. Feelings / Journal Entries Store
+      if (!db.objectStoreNames.contains('feelings')) {
+        const feelingsStore = db.createObjectStore('feelings', { keyPath: 'id' });
+        feelingsStore.createIndex('by_date', 'date', { unique: false });
       }
     };
 
@@ -461,11 +472,84 @@ export async function saveCoinLedgerEntry(entry) {
 }
 
 // ============================================================================
+// ACHIEVEMENTS & FEELINGS / JOURNAL OPERATIONS
+// ============================================================================
+
+export async function getAllAchievements() {
+  const store = await getStore('achievements', 'readonly');
+  return new Promise((resolve, reject) => {
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveAchievement(ach) {
+  const store = await getStore('achievements', 'readwrite');
+  if (!ach.id) {
+    ach.id = 'ach_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+  }
+  if (!ach.createdAt) {
+    ach.createdAt = Date.now();
+  }
+  return new Promise((resolve, reject) => {
+    const req = store.put(ach);
+    req.onsuccess = () => resolve(ach);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function deleteAchievement(id) {
+  const store = await getStore('achievements', 'readwrite');
+  return new Promise((resolve, reject) => {
+    const req = store.delete(id);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function getAllFeelings() {
+  const store = await getStore('feelings', 'readonly');
+  return new Promise((resolve, reject) => {
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveFeeling(entry) {
+  const store = await getStore('feelings', 'readwrite');
+  if (!entry.id) {
+    entry.id = 'feel_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+  }
+  if (!entry.timestamp) {
+    entry.timestamp = Date.now();
+  }
+  if (!entry.date) {
+    entry.date = getLocalDateString(new Date(entry.timestamp));
+  }
+  return new Promise((resolve, reject) => {
+    const req = store.put(entry);
+    req.onsuccess = () => resolve(entry);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function deleteFeeling(id) {
+  const store = await getStore('feelings', 'readwrite');
+  return new Promise((resolve, reject) => {
+    const req = store.delete(id);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// ============================================================================
 // BACKUP / EXPORT / IMPORT / RESET
 // ============================================================================
 
 export async function exportDatabaseData() {
-  const [tasks, goals, focusSessions, shieldUsage, shieldLeaves, shopItems, shopPurchases, coinLedger] =
+  const [tasks, goals, focusSessions, shieldUsage, shieldLeaves, shopItems, shopPurchases, coinLedger, achievements, feelings] =
     await Promise.all([
       getAllTasks(),
       getAllGoals(),
@@ -474,9 +558,11 @@ export async function exportDatabaseData() {
       getAllShieldLeaves(),
       getAllShopItems(),
       getAllShopPurchases(),
-      getAllCoinLedger()
+      getAllCoinLedger(),
+      getAllAchievements(),
+      getAllFeelings()
     ]);
-  return { tasks, goals, focusSessions, shieldUsage, shieldLeaves, shopItems, shopPurchases, coinLedger };
+  return { tasks, goals, focusSessions, shieldUsage, shieldLeaves, shopItems, shopPurchases, coinLedger, achievements, feelings };
 }
 
 export async function clearDatabaseData() {
@@ -489,7 +575,9 @@ export async function clearDatabaseData() {
     'shieldLeaves',
     'shopItems',
     'shopPurchases',
-    'coinLedger'
+    'coinLedger',
+    'achievements',
+    'feelings'
   ];
   return Promise.all(
     storeNames.map((name) => {
@@ -554,6 +642,18 @@ export async function importDatabaseData(data) {
     const tx = db.transaction('coinLedger', 'readwrite');
     const store = tx.objectStore('coinLedger');
     for (const c of data.coinLedger) store.put(c);
+  }
+
+  if (Array.isArray(data.achievements) && db.objectStoreNames.contains('achievements')) {
+    const tx = db.transaction('achievements', 'readwrite');
+    const store = tx.objectStore('achievements');
+    for (const a of data.achievements) store.put(a);
+  }
+
+  if (Array.isArray(data.feelings) && db.objectStoreNames.contains('feelings')) {
+    const tx = db.transaction('feelings', 'readwrite');
+    const store = tx.objectStore('feelings');
+    for (const fl of data.feelings) store.put(fl);
   }
 
   return true;

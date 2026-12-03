@@ -50,6 +50,7 @@ import {
   getEconomyConfig,
   updateCoinBalanceBadges
 } from './economy.js';
+import { DIFFICULTIES, SKILL_DEFS, renderHeroHud } from './rpg.js';
 
 // Cached memory data to avoid unnecessary full re-queries
 let cachedTasks = [];
@@ -503,12 +504,30 @@ export async function renderTodayTasks(allTasks) {
     item.setAttribute('data-task-id', task.id);
 
     const goalName = task.goalId ? goalMap.get(task.goalId) : null;
-    const expectedCoins = parseInt(task.coinReward, 10) || econConfig.taskReward;
+    const diffKey = task.difficulty || 'normal';
+    const diff = DIFFICULTIES[diffKey] || DIFFICULTIES.normal;
+    const skillObj = SKILL_DEFS[task.skill || 'discipline'] || SKILL_DEFS.discipline;
+    const expectedCoins = parseInt(task.coinReward, 10) || Math.max(1, Math.round(econConfig.taskReward * diff.mult));
+    const targetCount = Math.max(1, parseInt(task.targetCount, 10) || 1);
+    const currentCount = Math.min(targetCount, Math.max(0, parseInt(task.currentCount, 10) || 0));
+
     const coinTag = task.completed && task.coinsAwarded > 0
       ? `<span class="task-coin-tag earned">+${task.coinsAwarded} &#x1FA99;</span>`
       : task.penaltyApplied
       ? `<span class="task-coin-tag penalized">MISSED</span>`
       : `<span class="task-coin-tag">+${expectedCoins} &#x1FA99;</span>`;
+
+    const diffBadge = diffKey !== 'normal'
+      ? `<span class="task-diff-tag ${diffKey}">${diff.label}</span>`
+      : '';
+
+    const repeatBadge = task.repeat && task.repeat !== 'none'
+      ? `<span class="task-diff-tag">&#x1F501; ${task.repeat.toUpperCase()}</span>`
+      : '';
+
+    const countActionBtn = targetCount > 1 && !task.completed
+      ? `<button class="btn btn-sm btn-primary task-count-btn" title="Increment progress">${currentCount}/${targetCount} +1</button>`
+      : '';
 
     item.innerHTML = `
       <input type="checkbox" class="retro-checkbox task-check-btn" ${task.completed ? 'checked' : ''} aria-label="Toggle task completed">
@@ -516,11 +535,15 @@ export async function renderTodayTasks(allTasks) {
         <span class="task-title">${escapeHTML(task.title)}</span>
         <div class="task-meta">
           ${coinTag}
+          ${diffBadge}
+          <span title="${skillObj.name}">${skillObj.icon}</span>
+          ${repeatBadge}
           ${task.time ? `<span class="task-time-tag">&#x23F0; ${task.time}</span>` : ''}
           ${goalName ? `<span class="task-goal-tag">${escapeHTML(goalName)}</span>` : ''}
           ${task.reminder ? `<span title="Reminder scheduled">&#x1F514;</span>` : ''}
         </div>
       </div>
+      ${countActionBtn}
       <div class="task-actions">
         <button class="btn btn-sm btn-icon edit-task-btn" aria-label="Edit task" title="Edit task"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.5 0l4.5 4.5-9.5 9.5H2v-4.5l9.5-9.5zM1 15h14v1H1v-1z"/></svg></button>
         <button class="btn btn-sm btn-icon delete-task-btn" aria-label="Delete task" title="Delete task">&#x2715;</button>
@@ -558,13 +581,38 @@ export async function renderTodayTasks(allTasks) {
       }
     });
 
+    // Count Task +1 button
+    const countBtn = item.querySelector('.task-count-btn');
+    if (countBtn) {
+      countBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        task.currentCount = (task.currentCount || 0) + 1;
+        const target = Math.max(1, parseInt(task.targetCount, 10) || 1);
+        if (task.currentCount >= target) {
+          task.completed = true;
+          task.completedAt = Date.now();
+          await saveTask(task);
+          const coinRes = await awardCoinsForTaskToggle(task);
+          showToast(`GOAL MET! +${coinRes.delta} COINS & +${coinRes.exp || 0} EXP`);
+        } else {
+          await saveTask(task);
+          showToast(`PROGRESS: ${task.currentCount} / ${target}`);
+        }
+        store.emit('tasks_changed');
+      });
+    }
+
     // Checkbox toggle
     const checkbox = item.querySelector('.task-check-btn');
     checkbox.addEventListener('change', async () => {
       const updatedTask = await toggleTaskComplete(task.id);
+      if (updatedTask && updatedTask.completed && (updatedTask.targetCount || 1) > 1) {
+        updatedTask.currentCount = updatedTask.targetCount;
+        await saveTask(updatedTask);
+      }
       const coinRes = await awardCoinsForTaskToggle(updatedTask);
       if (updatedTask && updatedTask.completed) {
-        showToast(coinRes.delta > 0 ? `TASK DONE! +${coinRes.delta} COINS` : 'TASK DONE!');
+        showToast(coinRes.delta > 0 ? `TASK DONE! +${coinRes.delta} COINS${coinRes.exp ? ` & +${coinRes.exp} EXP` : ''}` : 'TASK DONE!');
       } else {
         showToast('TASK UNCHECKED');
       }
@@ -601,6 +649,10 @@ export async function openTaskModal(task = null) {
   const timeInput = document.getElementById('modal-task-time-input');
   const goalSelect = document.getElementById('modal-task-goal-select');
   const reminderInput = document.getElementById('modal-task-reminder-input');
+  const diffSelect = document.getElementById('modal-task-difficulty');
+  const skillSelect = document.getElementById('modal-task-skill');
+  const repeatSelect = document.getElementById('modal-task-repeat');
+  const countInput = document.getElementById('modal-task-count-input');
   const coinsInput = document.getElementById('modal-task-coins-input');
   const deleteBtn = document.getElementById('delete-task-modal-btn');
 
@@ -624,6 +676,10 @@ export async function openTaskModal(task = null) {
     if (timeInput) timeInput.value = task.time || '';
     if (goalSelect) goalSelect.value = task.goalId || '';
     if (reminderInput) reminderInput.value = task.reminder || '';
+    if (diffSelect) diffSelect.value = task.difficulty || 'normal';
+    if (skillSelect) skillSelect.value = task.skill || 'discipline';
+    if (repeatSelect) repeatSelect.value = task.repeat || 'none';
+    if (countInput) countInput.value = task.targetCount || 1;
     if (coinsInput) coinsInput.value = task.coinReward || '';
     if (deleteBtn) {
       deleteBtn.style.display = 'inline-flex';
@@ -643,6 +699,10 @@ export async function openTaskModal(task = null) {
     if (timeInput) timeInput.value = '';
     if (goalSelect) goalSelect.value = '';
     if (reminderInput) reminderInput.value = '';
+    if (diffSelect) diffSelect.value = 'normal';
+    if (skillSelect) skillSelect.value = 'discipline';
+    if (repeatSelect) repeatSelect.value = 'none';
+    if (countInput) countInput.value = 1;
     if (coinsInput) coinsInput.value = '';
     if (deleteBtn) deleteBtn.style.display = 'none';
   }
@@ -870,6 +930,7 @@ export function setupReactiveUIListeners() {
     renderShieldCard();
     updateCoinBalanceBadges();
     renderShopView();
+    renderHeroHud();
   });
 
   store.on('data_reset', async () => {
@@ -877,6 +938,7 @@ export function setupReactiveUIListeners() {
     renderShieldCard();
     updateCoinBalanceBadges();
     renderShopView();
+    renderHeroHud();
   });
 }
 

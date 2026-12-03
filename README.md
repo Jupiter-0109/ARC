@@ -2,10 +2,23 @@
 
 > Simple, tactile, offline-first personal productivity progressive web application with zero build step, zero dependencies, and an authentic 8-bit arcade aesthetic.
 
-![ARC Version](https://img.shields.io/badge/version-1.4.0-E0A526?style=flat-square)
+![ARC Version](https://img.shields.io/badge/version-1.5.0-E0A526?style=flat-square)
 ![PWA](https://img.shields.io/badge/PWA-Installable-2A9D8F?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20Vanilla%20ES%20Modules-D9534F?style=flat-square)
 ![Offline](https://img.shields.io/badge/offline-Service%20Worker%20%2B%20IndexedDB-2B2B2B?style=flat-square)
+
+---
+
+## What's New in v1.5.0 (Full LifeUp Pro RPG Suite & SW Cache Fix)
+
+1. **LifeUp Pro RPG Engine (`js/rpg.js`, HERO STATUS HUD)**:
+   - **Hero Level, EXP & HP**: Completing tasks and focus sessions awards EXP toward leveling up and levels up 5 real-life Skills (**Discipline**, **Focus**, **Knowledge**, **Vitality**, **Creativity**). Missing tasks/idle days deals HP damage (with revive recovery if HP reaches 0).
+   - **Task Difficulty, Repeats & Count Progress**: Set task Difficulty (**Easy**, **Normal**, **Hard**, **Epic**) scaling Coin/EXP/Penalty multipliers, recurring schedules (**Daily**, **Weekdays**, **Weekly**), and multi-rep Count Targets (`0/3 +1`).
+   - **Achievements (Built-in + Custom)**: 8 automatic milestones plus user-defined custom achievements with Coins & EXP rewards.
+   - **Feelings Check-in Journal**: Log mood & quick notes anytime for bonus Creativity EXP.
+   - **Shop Item Effects**: Create real-life rewards or RPG consumables (**Health Potion +30 HP**, **EXP Tome +35 EXP**, **Mystery Coin Chest**) and use them from **MY BAG**.
+2. **Service Worker Version-Skew Fix (`sw.js`)**:
+   - Switched same-origin `.html`, `.css`, `.js`, and `.webmanifest` assets to **Network-First with Cache fallback** and added `?v=1.5.0` asset cache-busting so updates apply cleanly without stale CSS/JS breaking the layout or tabs.
 
 ---
 

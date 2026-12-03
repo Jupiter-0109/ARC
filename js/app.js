@@ -24,8 +24,14 @@ import {
   registerEconomyUIHelpers,
   setupShopBindings,
   runDailyPenaltyAudit,
-  renderShopView
+  renderShopView,
+  recordCoinTransaction
 } from './economy.js';
+import {
+  registerRpgHelpers,
+  setupRpgBindings,
+  ensureBuiltinAchievements
+} from './rpg.js';
 
 import { initTimer } from './timer.js';
 import {
@@ -54,13 +60,24 @@ async function bootstrap() {
     // 2. Setup Central Reactive Store UI Subscriptions
     setupReactiveUIListeners();
 
-    // 3. Setup Navigation, Clock, Quick Add & Economy Shop
+    // 3. Setup Navigation, Clock, Quick Add, RPG & Economy Shop
     setupTabs();
     setupClock();
     setupQuickAdd();
     setupSectionRefreshButtons();
     registerEconomyUIHelpers({ showToast, openModal, closeModal, confirmAction });
+    registerRpgHelpers({
+      showToast,
+      openModal,
+      closeModal,
+      confirmAction,
+      grantBonusCoins: async (amount, reason, refId) => {
+        await recordCoinTransaction(amount, { type: 'earn_task', reason, refId, silent: true });
+      }
+    });
     setupShopBindings();
+    setupRpgBindings();
+    await ensureBuiltinAchievements();
 
     // 4. Setup Focus Mode Timer
     initTimer();
@@ -171,6 +188,10 @@ function setupModalBindings() {
       const timeInput = document.getElementById('modal-task-time-input');
       const goalSelect = document.getElementById('modal-task-goal-select');
       const reminderInput = document.getElementById('modal-task-reminder-input');
+      const diffSelect = document.getElementById('modal-task-difficulty');
+      const skillSelect = document.getElementById('modal-task-skill');
+      const repeatSelect = document.getElementById('modal-task-repeat');
+      const countInput = document.getElementById('modal-task-count-input');
       const coinsInput = document.getElementById('modal-task-coins-input');
 
       const title = titleInput ? titleInput.value.trim() : '';
@@ -182,6 +203,7 @@ function setupModalBindings() {
       const existingId = idInput && idInput.value ? idInput.value : undefined;
       const existingTask = existingId ? await getTaskById(existingId) : null;
       const customCoins = coinsInput && coinsInput.value ? Math.max(1, parseInt(coinsInput.value, 10) || 0) : null;
+      const targetCount = Math.max(1, parseInt(countInput?.value, 10) || 1);
 
       const task = {
         ...(existingTask || {}),
@@ -191,6 +213,11 @@ function setupModalBindings() {
         time: timeInput ? timeInput.value : '',
         goalId: goalSelect && goalSelect.value ? goalSelect.value : null,
         reminder: reminderInput && reminderInput.value ? reminderInput.value : null,
+        difficulty: diffSelect ? diffSelect.value : 'normal',
+        skill: skillSelect ? skillSelect.value : 'discipline',
+        repeat: repeatSelect ? repeatSelect.value : 'none',
+        targetCount,
+        currentCount: existingTask ? Math.min(targetCount, existingTask.currentCount || 0) : 0,
         coinReward: customCoins,
         completed: existingTask ? Boolean(existingTask.completed) : false
       };

@@ -19,6 +19,7 @@ import {
   saveCoinLedgerEntry
 } from './db.js';
 import { playSound, ensureAudioContext } from './sound.js';
+import { DIFFICULTIES, grantExp, healHp, damageHp, evaluateAchievements } from './rpg.js';
 
 const BALANCE_STORAGE_KEY = 'arc_coin_balance';
 const ECONOMY_CONFIG_KEY = 'arc_economy_config';
@@ -35,9 +36,11 @@ const DEFAULT_ECONOMY_CONFIG = {
 };
 
 const QUICK_SHOP_TEMPLATES = [
-  { icon: '🎮', title: '30m Gaming Session', price: 40, description: 'Guilt-free gaming break', repeatable: true },
-  { icon: '☕', title: 'Favorite Coffee / Treat', price: 25, description: 'Grab a special drink or snack', repeatable: true },
-  { icon: '🎬', title: 'Watch 1 Episode / Movie', price: 50, description: 'Kick back and watch a show', repeatable: true }
+  { icon: '🧪', title: 'Health Potion (+30 HP)', price: 25, description: 'Restores 30 Hero HP immediately on use', repeatable: true, effect: 'heal_hp' },
+  { icon: '📦', title: 'Mystery Coin Chest', price: 35, description: 'Randomly drops 15 to 80 bonus coins!', repeatable: true, effect: 'mystery_coins' },
+  { icon: '📘', title: 'EXP Tome (+35 EXP)', price: 40, description: 'Grants +35 EXP toward your next Level', repeatable: true, effect: 'bonus_exp' },
+  { icon: '🎮', title: '30m Gaming Session', price: 40, description: 'Guilt-free gaming break', repeatable: true, effect: 'none' },
+  { icon: '☕', title: 'Favorite Coffee / Treat', price: 25, description: 'Grab a special drink or snack', repeatable: true, effect: 'none' }
 ];
 
 let activeShopSubtab = 'store'; // 'store' | 'bag' | 'ledger'
@@ -194,32 +197,103 @@ export async function recordCoinTransaction(delta, { type = 'adjust', reason = '
   return { balance: next, delta: actualDelta };
 }
 
+export function getNextRepeatDate(fromDateStr, repeatType) {
+  if (!repeatType || repeatType === 'none') return null;
+  const d = new Date((fromDateStr || getLocalDateString()) + 'T00:00:00');
+  if (repeatType === 'daily') {
+    d.setDate(d.getDate() + 1);
+    return getLocalDateString(d);
+  }
+  if (repeatType === 'weekdays') {
+    do {
+      d.setDate(d.getDate() + 1);
+    } while (d.getDay() === 0 || d.getDay() === 6);
+    return getLocalDateString(d);
+  }
+  if (repeatType === 'weekly') {
+    d.setDate(d.getDate() + 7);
+    return getLocalDateString(d);
+  }
+  return null;
+}
+
+export async function spawnNextRepeatOccurrence(task) {
+  if (!task || !task.repeat || task.repeat === 'none' || task.repeatSpawned) return null;
+  const nextDate = getNextRepeatDate(task.date || getLocalDateString(), task.repeat);
+  if (!nextDate) return null;
+
+  const all = await getAllTasks();
+  const exists = all.some(
+    (t) => t.date === nextDate && t.title.toLowerCase() === task.title.toLowerCase() && !t.completed
+  );
+  if (exists) return null;
+
+  task.repeatSpawned = true;
+  await saveTask(task);
+
+  const nextTask = {
+    title: task.title,
+    date: nextDate,
+    time: task.time || '',
+    goalId: task.goalId || null,
+    reminder: null,
+    coinReward: task.coinReward || null,
+    difficulty: task.difficulty || 'normal',
+    skill: task.skill || 'discipline',
+    repeat: task.repeat,
+    targetCount: task.targetCount || 1,
+    currentCount: 0,
+    completed: false
+  };
+  return saveTask(nextTask);
+}
+
 export async function awardCoinsForTaskToggle(task) {
-  if (!task) return { delta: 0, balance: getCoinBalance() };
+  if (!task) return { delta: 0, exp: 0, balance: getCoinBalance() };
   const config = getEconomyConfig();
+  const diff = DIFFICULTIES[task.difficulty] || DIFFICULTIES.normal;
 
   if (task.completed) {
-    const reward = Math.max(1, parseInt(task.coinReward, 10) || config.taskReward);
+    const baseCoin = parseInt(task.coinReward, 10) || Math.round(config.taskReward * diff.mult);
+    const reward = Math.max(1, baseCoin);
+    const expGain = diff.exp;
+    const skillKey = task.skill || 'discipline';
+
     task.coinsAwarded = reward;
+    const shouldGrantExp = !task.expAwarded;
+    if (shouldGrantExp) task.expAwarded = expGain;
     await saveTask(task);
-    return recordCoinTransaction(reward, {
+
+    const res = await recordCoinTransaction(reward, {
       type: 'earn_task',
-      reason: `Task done: ${task.title}`,
+      reason: `Task (${diff.label}): ${task.title}`,
       refId: task.id
     });
+
+    if (shouldGrantExp) {
+      grantExp(expGain, skillKey);
+    }
+
+    if (task.repeat && task.repeat !== 'none') {
+      await spawnNextRepeatOccurrence(task);
+    }
+
+    await evaluateAchievements();
+    return { ...res, exp: shouldGrantExp ? expGain : 0 };
   } else {
     const prevAwarded = parseInt(task.coinsAwarded, 10) || 0;
     task.coinsAwarded = 0;
     await saveTask(task);
     if (prevAwarded > 0) {
-      return recordCoinTransaction(-prevAwarded, {
+      const res = await recordCoinTransaction(-prevAwarded, {
         type: 'adjust',
         reason: `Unchecked task: ${task.title}`,
         refId: task.id,
         silent: true
       });
+      return { ...res, exp: 0 };
     }
-    return { delta: 0, balance: getCoinBalance() };
+    return { delta: 0, exp: 0, balance: getCoinBalance() };
   }
 }
 
@@ -227,11 +301,14 @@ export async function awardCoinsForFocusSession(session) {
   if (!session || session.isBroken) return { delta: 0, balance: getCoinBalance() };
   const config = getEconomyConfig();
   const reward = config.focusReward;
-  return recordCoinTransaction(reward, {
+  const res = await recordCoinTransaction(reward, {
     type: 'earn_focus',
     reason: `Focus session (${session.duration || 25} min)`,
     refId: session.id
   });
+  grantExp(30, 'focus');
+  await evaluateAchievements();
+  return res;
 }
 
 // ============================================================================
@@ -271,6 +348,7 @@ export async function runDailyPenaltyAudit({ showModalIfPenalized = true } = {})
   const allTasks = await getAllTasks();
   const breakdown = [];
   let totalPenalty = 0;
+  let totalHpLost = 0;
 
   while (scanDate <= yesterdayStr) {
     const dayTasks = allTasks.filter((t) => t.date === scanDate);
@@ -278,34 +356,40 @@ export async function runDailyPenaltyAudit({ showModalIfPenalized = true } = {})
     const missedTasks = dayTasks.filter((t) => !t.completed && !t.penaltyApplied);
 
     let dayPenalty = 0;
+    let dayHpLost = 0;
     let idleApplied = false;
 
     if (missedTasks.length > 0 && config.missedTaskPenalty > 0) {
-      dayPenalty += missedTasks.length * config.missedTaskPenalty;
       for (const mt of missedTasks) {
+        const diff = DIFFICULTIES[mt.difficulty] || DIFFICULTIES.normal;
+        dayPenalty += Math.max(1, Math.round(config.missedTaskPenalty * diff.mult));
+        dayHpLost += diff.hpPenalty;
         mt.penaltyApplied = true;
         await saveTask(mt);
       }
     } else if (config.idlePenaltyEnabled && completedCount === 0 && config.idleDayPenalty > 0) {
       dayPenalty += config.idleDayPenalty;
+      dayHpLost += 15;
       idleApplied = true;
     }
 
-    if (dayPenalty > 0) {
+    if (dayPenalty > 0 || dayHpLost > 0) {
       totalPenalty += dayPenalty;
+      totalHpLost += dayHpLost;
       breakdown.push({
         date: scanDate,
         missedCount: missedTasks.length,
         missedIds: missedTasks.map((t) => t.id),
         missedTitles: missedTasks.map((t) => t.title),
         idleApplied,
-        amount: dayPenalty
+        amount: dayPenalty,
+        hpLost: dayHpLost
       });
 
       const reason =
         missedTasks.length > 0
-          ? `Penalty (${scanDate}): ${missedTasks.length} missed task${missedTasks.length === 1 ? '' : 's'}`
-          : `Penalty (${scanDate}): 0 tasks completed`;
+          ? `Penalty (${scanDate}): ${missedTasks.length} missed task${missedTasks.length === 1 ? '' : 's'} (-${dayHpLost} HP)`
+          : `Penalty (${scanDate}): 0 tasks completed (-${dayHpLost} HP)`;
 
       await recordCoinTransaction(-dayPenalty, {
         type: 'penalty',
@@ -320,11 +404,26 @@ export async function runDailyPenaltyAudit({ showModalIfPenalized = true } = {})
 
   saveEconomyConfig({ lastAuditDate: yesterdayStr });
 
-  if (totalPenalty > 0) {
+  let hpResult = { knockedOut: false, hp: 100, maxHp: 100 };
+  if (totalHpLost > 0) {
+    hpResult = damageHp(totalHpLost);
+    if (hpResult.knockedOut) {
+      await recordCoinTransaction(-20, {
+        type: 'penalty',
+        reason: 'HP hit 0 — Emergency Revive Fee',
+        silent: true
+      });
+      totalPenalty += 20;
+    }
+  }
+
+  if (totalPenalty > 0 || totalHpLost > 0) {
     ensureAudioContext();
     playSound('penalty');
     const report = {
       totalPenalty,
+      totalHpLost,
+      knockedOut: hpResult.knockedOut,
       breakdown,
       balanceAfter: getCoinBalance()
     };
@@ -347,7 +446,9 @@ export function showPenaltyReportModal(report) {
 
   if (!modal || !summaryEl || !listEl) return;
 
-  summaryEl.innerHTML = `DEDUCTED <strong style="color:var(--tomato);">-${report.totalPenalty} COINS</strong> &bull; BALANCE: <strong>${report.balanceAfter}</strong>`;
+  const hpNote = report.totalHpLost ? ` &bull; <strong style="color:var(--tomato);">-${report.totalHpLost} HP</strong>` : '';
+  const koNote = report.knockedOut ? ' (REVIVED AT 50% HP!)' : '';
+  summaryEl.innerHTML = `DEDUCTED <strong style="color:var(--tomato);">-${report.totalPenalty} COINS</strong>${hpNote}${koNote} &bull; BAL: <strong>${report.balanceAfter}</strong>`;
 
   const allMissedIds = [];
   listEl.innerHTML = report.breakdown
@@ -358,7 +459,7 @@ export function showPenaltyReportModal(report) {
           <div class="penalty-day-row">
             <div class="penalty-day-head">
               <strong>${escapeHTML(day.date)}</strong>
-              <span style="color:var(--tomato); font-weight:bold;">-${day.amount} 🪙</span>
+              <span style="color:var(--tomato); font-weight:bold;">-${day.amount} 🪙 / -${day.hpLost} HP</span>
             </div>
             <div style="font-size:15px; color:var(--ink-dim);">
               Missed ${day.missedCount} task${day.missedCount === 1 ? '' : 's'}: ${day.missedTitles.map(escapeHTML).join(', ')}
@@ -370,7 +471,7 @@ export function showPenaltyReportModal(report) {
         <div class="penalty-day-row">
           <div class="penalty-day-head">
             <strong>${escapeHTML(day.date)}</strong>
-            <span style="color:var(--tomato); font-weight:bold;">-${day.amount} 🪙</span>
+            <span style="color:var(--tomato); font-weight:bold;">-${day.amount} 🪙 / -${day.hpLost} HP</span>
           </div>
           <div style="font-size:15px; color:var(--ink-dim);">No tasks completed for the day.</div>
         </div>
@@ -605,10 +706,13 @@ async function buyShopItem(item) {
     title: item.title,
     icon: item.icon || '🎁',
     price,
+    effect: item.effect || 'none',
     purchasedAt: Date.now(),
     used: false,
     usedAt: null
   });
+
+  await evaluateAchievements();
 
   ensureAudioContext();
   playSound('coin');
@@ -655,8 +759,28 @@ function renderShopBagList(purchases) {
       p.usedAt = Date.now();
       await saveShopPurchase(p);
       ensureAudioContext();
-      playSound('retro');
-      activeUiHelpers.showToast(`ENJOYED: ${p.title.toUpperCase()}!`);
+
+      if (p.effect === 'heal_hp') {
+        const res = healHp(30);
+        playSound('coin');
+        activeUiHelpers.showToast(`HEALED +${res.healed} HP! (${res.hp}/${res.maxHp} HP)`);
+      } else if (p.effect === 'bonus_exp') {
+        grantExp(35, 'discipline');
+        playSound('retro');
+        activeUiHelpers.showToast(`USED ${p.title.toUpperCase()}! +35 EXP`);
+      } else if (p.effect === 'mystery_coins') {
+        const bonus = Math.floor(Math.random() * 66) + 15; // 15..80 coins
+        await recordCoinTransaction(bonus, {
+          type: 'earn_task',
+          reason: `Mystery Chest: ${p.title}`,
+          refId: p.id
+        });
+        activeUiHelpers.showToast(`MYSTERY CHEST OPENED! WON +${bonus} COINS!`);
+      } else {
+        playSound('retro');
+        activeUiHelpers.showToast(`ENJOYED: ${p.title.toUpperCase()}!`);
+      }
+
       store.emit('economy_changed');
     });
 
@@ -735,6 +859,7 @@ export function openShopItemModal(item = null) {
   const titleInput = document.getElementById('modal-shop-title-input');
   const priceInput = document.getElementById('modal-shop-price-input');
   const descInput = document.getElementById('modal-shop-desc-input');
+  const effectSelect = document.getElementById('modal-shop-effect');
   const repeatableInput = document.getElementById('modal-shop-repeatable');
   const stockGroup = document.getElementById('modal-shop-stock-group');
   const stockInput = document.getElementById('modal-shop-stock-input');
@@ -746,6 +871,7 @@ export function openShopItemModal(item = null) {
     if (titleInput) titleInput.value = item.title || '';
     if (priceInput) priceInput.value = item.price || 25;
     if (descInput) descInput.value = item.description || '';
+    if (effectSelect) effectSelect.value = item.effect || 'none';
     if (repeatableInput) repeatableInput.checked = item.repeatable !== false;
     if (stockInput) stockInput.value = typeof item.stock === 'number' ? item.stock : 1;
     if (stockGroup) stockGroup.style.display = item.repeatable === false ? 'flex' : 'none';
@@ -766,6 +892,7 @@ export function openShopItemModal(item = null) {
     if (titleInput) titleInput.value = '';
     if (priceInput) priceInput.value = '30';
     if (descInput) descInput.value = '';
+    if (effectSelect) effectSelect.value = 'none';
     if (repeatableInput) repeatableInput.checked = true;
     if (stockInput) stockInput.value = '1';
     if (stockGroup) stockGroup.style.display = 'none';
@@ -817,6 +944,7 @@ export function setupShopBindings() {
           icon: tpl.icon,
           price: tpl.price,
           description: tpl.description,
+          effect: tpl.effect || 'none',
           repeatable: tpl.repeatable,
           stock: null,
           purchaseCount: 0
@@ -867,6 +995,7 @@ export function setupShopBindings() {
       const title = (document.getElementById('modal-shop-title-input')?.value || '').trim();
       const price = Math.max(1, parseInt(document.getElementById('modal-shop-price-input')?.value, 10) || 25);
       const description = (document.getElementById('modal-shop-desc-input')?.value || '').trim();
+      const effect = document.getElementById('modal-shop-effect')?.value || 'none';
       const repeatable = document.getElementById('modal-shop-repeatable')?.checked !== false;
       const stockVal = Math.max(1, parseInt(document.getElementById('modal-shop-stock-input')?.value, 10) || 1);
 
@@ -887,6 +1016,7 @@ export function setupShopBindings() {
         title,
         price,
         description,
+        effect,
         repeatable,
         stock: repeatable ? null : stockVal,
         purchaseCount: existing ? existing.purchaseCount || 0 : 0,

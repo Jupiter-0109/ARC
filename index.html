@@ -15,8 +15,8 @@
   <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
   <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/onboarding.css">
+  <link rel="stylesheet" href="css/style.css?v=1.5.0">
+  <link rel="stylesheet" href="css/onboarding.css?v=1.5.0">
 </head>
 <body>
   <!-- CRT Scanlines Overlay -->
@@ -52,7 +52,42 @@
          HOME TAB VIEW
          ====================================================================== -->
     <main id="view-home" class="tab-view active" role="tabpanel" aria-labelledby="tab-btn-home">
-      
+
+      <!-- 0. Hero RPG HUD Card (LifeUp Pro Status) -->
+      <section class="retro-card hero-hud-card" id="hero-hud-card" data-tour="hero-hud">
+        <div class="card-header">
+          <div class="hero-hud-title-group">
+            <span class="streak-status-badge met" id="hero-level-badge">LVL 1</span>
+            <h2 class="card-title">HERO STATUS</h2>
+          </div>
+          <div class="card-header-actions">
+            <button id="open-skills-btn" class="btn btn-sm" aria-label="View RPG Skills">&#x2694; SKILLS</button>
+            <button id="open-achievements-btn" class="btn btn-sm" aria-label="View Achievements">&#x1F3C6;</button>
+            <button id="open-feelings-btn" class="btn btn-sm" aria-label="Open Journal Check-in">&#x1F4AD;</button>
+          </div>
+        </div>
+        <div class="hero-bars-grid">
+          <div class="hero-bar-block">
+            <div class="hero-bar-labels">
+              <span>EXP</span>
+              <span id="hero-exp-text">0/100 EXP</span>
+            </div>
+            <div class="pixel-bar-container" style="height: 12px;">
+              <div class="pixel-bar-fill" id="hero-exp-bar" style="width: 0%; background-color: var(--mustard);"></div>
+            </div>
+          </div>
+          <div class="hero-bar-block">
+            <div class="hero-bar-labels">
+              <span>HP</span>
+              <span id="hero-hp-text">100/100 HP</span>
+            </div>
+            <div class="pixel-bar-container" style="height: 12px;">
+              <div class="pixel-bar-fill" id="hero-hp-bar" style="width: 100%; background-color: var(--teal);"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- 1. Pinned WHY Note -->
       <section class="sticky-why-card retro-card" id="why-card" tabindex="0" role="button" aria-label="Edit your Why note" data-tour="why-card">
         <div class="why-header">
@@ -563,7 +598,7 @@
         </div>
         <div class="setting-row">
           <span>Cache version:</span>
-          <strong id="cache-version-display">v1.4.0</strong>
+          <strong id="cache-version-display">v1.5.0</strong>
         </div>
       </section>
 
@@ -654,9 +689,45 @@
           <input type="datetime-local" id="modal-task-reminder-input" class="form-input">
           <span style="font-size: 14px; color: var(--ink-dim);">Leave blank if no reminder needed</span>
         </div>
+        <div class="setting-row">
+          <div class="form-group" style="flex: 1;">
+            <label for="modal-task-difficulty" class="form-label">DIFFICULTY:</label>
+            <select id="modal-task-difficulty" class="form-select">
+              <option value="easy">Easy (0.7x / +10 EXP)</option>
+              <option value="normal" selected>Normal (1x / +20 EXP)</option>
+              <option value="hard">Hard (1.5x / +35 EXP)</option>
+              <option value="epic">Epic (2.5x / +60 EXP)</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex: 1;">
+            <label for="modal-task-skill" class="form-label">SKILL:</label>
+            <select id="modal-task-skill" class="form-select">
+              <option value="discipline">&#x2694; Discipline</option>
+              <option value="focus">&#x1F3AF; Focus</option>
+              <option value="knowledge">&#x1F4D8; Knowledge</option>
+              <option value="vitality">&#x2764; Vitality</option>
+              <option value="creativity">&#x2728; Creativity</option>
+            </select>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="form-group" style="flex: 1;">
+            <label for="modal-task-repeat" class="form-label">REPEAT:</label>
+            <select id="modal-task-repeat" class="form-select">
+              <option value="none">Once (No repeat)</option>
+              <option value="daily">Daily</option>
+              <option value="weekdays">Weekdays (Mon-Fri)</option>
+              <option value="weekly">Weekly</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex: 1;">
+            <label for="modal-task-count-input" class="form-label">TARGET REPS:</label>
+            <input type="number" id="modal-task-count-input" class="form-input" min="1" max="50" value="1">
+          </div>
+        </div>
         <div class="form-group">
           <label for="modal-task-coins-input" class="form-label">CUSTOM COIN REWARD (OPTIONAL):</label>
-          <input type="number" id="modal-task-coins-input" class="form-input" min="1" max="500" placeholder="Default (10 coins)">
+          <input type="number" id="modal-task-coins-input" class="form-input" min="1" max="500" placeholder="Auto by difficulty">
         </div>
       </div>
       <div class="modal-actions">
@@ -925,6 +996,15 @@
           <label for="modal-shop-desc-input" class="form-label">NOTES (OPTIONAL):</label>
           <input type="text" id="modal-shop-desc-input" class="form-input" placeholder="e.g. Unlocks 1 episode guilt-free" maxlength="120">
         </div>
+        <div class="form-group">
+          <label for="modal-shop-effect" class="form-label">RPG EFFECT ON USE:</label>
+          <select id="modal-shop-effect" class="form-select">
+            <option value="none">Real-Life Treat (No RPG Effect)</option>
+            <option value="heal_hp">Health Potion (+30 Hero HP)</option>
+            <option value="bonus_exp">EXP Tome (+35 Hero EXP)</option>
+            <option value="mystery_coins">Mystery Chest (+15 to +80 Coins)</option>
+          </select>
+        </div>
         <div class="setting-row">
           <label for="modal-shop-repeatable" class="setting-label">Repeatable purchase:</label>
           <input type="checkbox" id="modal-shop-repeatable" class="retro-checkbox" checked>
@@ -956,6 +1036,78 @@
       <div class="modal-actions">
         <button id="penalty-rescue-tasks-btn" class="btn">MOVE MISSED TO TODAY</button>
         <button class="btn btn-primary close-modal-btn">ACKNOWLEDGE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 14. RPG Skills & Attributes Modal -->
+  <div class="modal-backdrop" id="modal-rpg-skills" role="dialog" aria-modal="true" aria-labelledby="rpg-skills-title">
+    <div class="retro-modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="rpg-skills-title">// HERO SKILLS &amp; ATTRIBUTES</h3>
+        <button class="btn btn-sm btn-icon close-modal-btn" aria-label="Close modal">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 16px; color: var(--ink-dim);">Tag tasks with a skill to level up your real-life stats.</p>
+        <div id="rpg-skills-list" class="rpg-skills-list"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary close-modal-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15. Achievements Modal (Built-in + Custom Milestones) -->
+  <div class="modal-backdrop" id="modal-achievements" role="dialog" aria-modal="true" aria-labelledby="achievements-modal-title">
+    <div class="retro-modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="achievements-modal-title">// ACHIEVEMENTS</h3>
+        <button class="btn btn-sm btn-icon close-modal-btn" aria-label="Close modal">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div class="custom-ach-form">
+          <input type="text" id="custom-ach-title" class="form-input" placeholder="Custom milestone title..." maxlength="50">
+          <div style="display: flex; gap: 6px;">
+            <input type="number" id="custom-ach-coins" class="form-input" min="5" max="500" value="25" title="Coin reward" aria-label="Coin reward">
+            <input type="number" id="custom-ach-exp" class="form-input" min="5" max="500" value="30" title="EXP reward" aria-label="EXP reward">
+            <button id="add-custom-ach-btn" class="btn btn-sm btn-primary" style="white-space: nowrap;">+ ADD</button>
+          </div>
+        </div>
+        <div id="achievements-list" class="achievements-list"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary close-modal-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 16. Feelings / Check-in Journal Modal -->
+  <div class="modal-backdrop" id="modal-feelings" role="dialog" aria-modal="true" aria-labelledby="feelings-modal-title">
+    <div class="retro-modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="feelings-modal-title">// DAILY CHECK-IN &amp; FEELINGS</h3>
+        <button class="btn btn-sm btn-icon close-modal-btn" aria-label="Close modal">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="feeling-mood-select" class="form-label">MOOD:</label>
+          <select id="feeling-mood-select" class="form-select">
+            <option value="🔥 Motivated">&#x1F525; Motivated</option>
+            <option value="😌 Calm">&#x1F60C; Calm</option>
+            <option value="⚡ Energetic">&#x26A1; Energetic</option>
+            <option value="😓 Tired">&#x1F613; Tired</option>
+            <option value="😤 Struggling">&#x1F624; Struggling</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="feeling-text-input" class="form-label">QUICK NOTE (+5 CREATIVITY EXP):</label>
+          <textarea id="feeling-text-input" class="form-textarea" rows="2" maxlength="200" placeholder="How is today going?"></textarea>
+        </div>
+        <button id="save-feeling-btn" class="btn btn-primary">POST CHECK-IN</button>
+        <div id="feelings-list" class="feelings-list"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn close-modal-btn">CLOSE</button>
       </div>
     </div>
   </div>
@@ -1012,6 +1164,6 @@
   </script>
 
   <!-- App Entry Script (ES Modules) -->
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=1.5.0"></script>
 </body>
 </html>

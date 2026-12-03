@@ -11,12 +11,20 @@
  *   since: Semver string when the step was introduced
  */
 
-export const TOUR_VERSION = '1.4.0';
+export const TOUR_VERSION = '1.5.0';
 
 export const tourSteps = [
   // ==========================================================================
   // HOME SCREEN STEPS (Natural top-to-bottom dashboard flow)
   // ==========================================================================
+  {
+    id: 'hero-hud',
+    target: '[data-tour="hero-hud"]',
+    tab: 'home',
+    title: 'HERO RPG STATUS',
+    description: 'Track your Level, EXP, HP, 5 real-life Skills, Achievements, and daily Feelings journal.',
+    since: '1.5.0'
+  },
   {
     id: 'why-card',
     target: '[data-tour="why-card"]',

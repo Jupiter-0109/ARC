@@ -21,6 +21,7 @@ import {
   getEconomyConfig,
   saveEconomyConfig
 } from './economy.js';
+import { getRpgProfile, saveRpgProfile, resetRpgProfile } from './rpg.js';
 
 const STORAGE_KEYS = {
   WHY: 'arc_user_why',
@@ -267,7 +268,8 @@ export function exportAllSettings() {
     soundSettings: getSoundSettings(),
     shieldSettings: getShieldSettings(),
     ambientSettings: getAmbientSettings(),
-    economy: exportEconomyState()
+    economy: exportEconomyState(),
+    rpgProfile: getRpgProfile()
   };
 }
 
@@ -286,6 +288,7 @@ export function importAllSettings(imported) {
   if (imported.shieldSettings) saveShieldSettings(imported.shieldSettings);
   if (imported.ambientSettings) saveAmbientSettings(imported.ambientSettings);
   if (imported.economy) importEconomyState(imported.economy);
+  if (imported.rpgProfile) saveRpgProfile(imported.rpgProfile);
 }
 
 export async function exportCompleteBackup() {
@@ -351,6 +354,7 @@ export async function resetAllData() {
   localStorage.removeItem('arc_onboarding_state');
   localStorage.removeItem('arc_active_timer_state');
   resetEconomyLocalStorage();
+  resetRpgProfile();
   saveAmbientSettings({ enabled: false, preset: 'tape_hiss', volume: 0.4 });
 
   applyThemeToDOM('paper');
