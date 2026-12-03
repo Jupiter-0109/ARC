@@ -15,8 +15,8 @@
   <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
   <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/style.css?v=1.5.0">
-  <link rel="stylesheet" href="css/onboarding.css?v=1.5.0">
+  <link rel="stylesheet" href="css/style.css?v=1.5.1">
+  <link rel="stylesheet" href="css/onboarding.css?v=1.5.1">
 </head>
 <body>
   <!-- CRT Scanlines Overlay -->
@@ -92,7 +92,7 @@
       <section class="sticky-why-card retro-card" id="why-card" tabindex="0" role="button" aria-label="Edit your Why note" data-tour="why-card">
         <div class="why-header">
           <span>// YOUR WHY</span>
-          <div style="display: flex; align-items: center; gap: 6px;">
+          <div class="card-header-actions">
             <span>[TAP TO EDIT]</span>
             <button class="btn btn-sm btn-icon section-refresh-btn" title="Refresh entire app" aria-label="Refresh entire app"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 104.546 2.914.5.5 0 01.908-.417A6 6 0 118 2v1z"/><path d="M8 0l3 2.5-3 2.5V0z"/></svg></button>
           </div>
@@ -105,7 +105,7 @@
       <section class="retro-card" id="arc-card" data-tour="arc-card">
         <div class="card-header">
           <h2 class="card-title" id="arc-name-display">ARC COUNTDOWN</h2>
-          <div style="display: flex; gap: 6px; align-items: center;">
+          <div class="card-header-actions">
             <button id="edit-arc-btn" class="btn btn-sm" aria-label="Edit Arc Dates">EDIT ARC</button>
             <button class="btn btn-sm btn-icon section-refresh-btn" title="Refresh entire app" aria-label="Refresh entire app"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 104.546 2.914.5.5 0 01.908-.417A6 6 0 118 2v1z"/><path d="M8 0l3 2.5-3 2.5V0z"/></svg></button>
           </div>
@@ -126,7 +126,7 @@
       <section class="retro-card" id="streak-card" data-tour="streak-card">
         <div class="card-header">
           <h2 class="card-title">PRODUCTIVITY STREAK</h2>
-          <div style="display: flex; gap: 6px; align-items: center;">
+          <div class="card-header-actions">
             <span class="streak-status-badge" id="streak-status-badge">NOT MET TODAY</span>
             <button class="btn btn-sm btn-icon section-refresh-btn" title="Refresh entire app" aria-label="Refresh entire app"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 104.546 2.914.5.5 0 01.908-.417A6 6 0 118 2v1z"/><path d="M8 0l3 2.5-3 2.5V0z"/></svg></button>
           </div>
@@ -147,7 +147,7 @@
       <section class="retro-card" id="goals-card" data-tour="goals-card">
         <div class="card-header">
           <h2 class="card-title">MAIN GOALS (<span id="goals-count-badge">0/5</span>)</h2>
-          <div style="display: flex; gap: 6px; align-items: center;">
+          <div class="card-header-actions">
             <button id="add-goal-btn" class="btn btn-sm btn-primary" aria-label="Add New Goal">+ GOAL</button>
             <button class="btn btn-sm btn-icon section-refresh-btn" title="Refresh entire app" aria-label="Refresh entire app"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 104.546 2.914.5.5 0 01.908-.417A6 6 0 118 2v1z"/><path d="M8 0l3 2.5-3 2.5V0z"/></svg></button>
           </div>
@@ -276,8 +276,8 @@
           <p style="font-size: 15px; color: var(--ink-dim); margin-top: 2px;">
             Synthesizes offline focus noise. Plays during active focus; auto-pauses on breaks.
           </p>
-          <div class="setting-row" style="margin-top: 6px; flex-wrap: wrap; gap: 8px;">
-            <div class="form-group" style="flex: 1.2; min-width: 180px;">
+          <div class="form-grid-2" style="margin-top: 6px;">
+            <div class="form-group">
               <label for="focus-ambient-preset" class="form-label" style="font-size: 15px;">SOUNDSCAPE:</label>
               <select id="focus-ambient-preset" class="form-select" style="font-size: 16px;">
                 <option value="tape_hiss">&#x1F4FC; CRT Hum &amp; Tape Hiss</option>
@@ -285,7 +285,7 @@
                 <option value="brown">&#x1F30C; Deep Space Brown Noise</option>
               </select>
             </div>
-            <div class="form-group" style="flex: 0.8; min-width: 140px;">
+            <div class="form-group">
               <label for="focus-ambient-vol" class="form-label" style="font-size: 15px;">VOLUME: <strong id="focus-ambient-vol-label">40%</strong></label>
               <input type="range" id="focus-ambient-vol" class="retro-range" min="0" max="100" value="40" aria-label="Ambient volume slider">
             </div>
@@ -416,12 +416,12 @@
           <label for="setting-arc-title" class="form-label">ARC TITLE:</label>
           <input type="text" id="setting-arc-title" class="form-input" maxlength="40">
         </div>
-        <div class="setting-row">
-          <div class="form-group" style="flex: 1;">
+        <div class="form-grid-2">
+          <div class="form-group">
             <label for="setting-arc-start" class="form-label">START DATE:</label>
             <input type="date" id="setting-arc-start" class="form-input">
           </div>
-          <div class="form-group" style="flex: 1;">
+          <div class="form-group">
             <label for="setting-arc-end" class="form-label">END DATE:</label>
             <input type="date" id="setting-arc-end" class="form-input">
           </div>
@@ -598,7 +598,7 @@
         </div>
         <div class="setting-row">
           <span>Cache version:</span>
-          <strong id="cache-version-display">v1.5.0</strong>
+          <strong id="cache-version-display">v1.5.1</strong>
         </div>
       </section>
 
@@ -672,12 +672,12 @@
           <label for="modal-task-date-input" class="form-label">DATE:</label>
           <input type="date" id="modal-task-date-input" class="form-input">
         </div>
-        <div class="setting-row">
-          <div class="form-group" style="flex: 1;">
+        <div class="form-grid-2">
+          <div class="form-group">
             <label for="modal-task-time-input" class="form-label">TIME (OPTIONAL):</label>
             <input type="time" id="modal-task-time-input" class="form-input">
           </div>
-          <div class="form-group" style="flex: 1;">
+          <div class="form-group">
             <label for="modal-task-goal-select" class="form-label">LINKED GOAL:</label>
             <select id="modal-task-goal-select" class="form-select">
               <option value="">-- None --</option>
@@ -689,8 +689,8 @@
           <input type="datetime-local" id="modal-task-reminder-input" class="form-input">
           <span style="font-size: 14px; color: var(--ink-dim);">Leave blank if no reminder needed</span>
         </div>
-        <div class="setting-row">
-          <div class="form-group" style="flex: 1;">
+        <div class="form-grid-2">
+          <div class="form-group">
             <label for="modal-task-difficulty" class="form-label">DIFFICULTY:</label>
             <select id="modal-task-difficulty" class="form-select">
               <option value="easy">Easy (0.7x / +10 EXP)</option>
@@ -699,7 +699,7 @@
               <option value="epic">Epic (2.5x / +60 EXP)</option>
             </select>
           </div>
-          <div class="form-group" style="flex: 1;">
+          <div class="form-group">
             <label for="modal-task-skill" class="form-label">SKILL:</label>
             <select id="modal-task-skill" class="form-select">
               <option value="discipline">&#x2694; Discipline</option>
@@ -710,8 +710,8 @@
             </select>
           </div>
         </div>
-        <div class="setting-row">
-          <div class="form-group" style="flex: 1;">
+        <div class="form-grid-2">
+          <div class="form-group">
             <label for="modal-task-repeat" class="form-label">REPEAT:</label>
             <select id="modal-task-repeat" class="form-select">
               <option value="none">Once (No repeat)</option>
@@ -720,7 +720,7 @@
               <option value="weekly">Weekly</option>
             </select>
           </div>
-          <div class="form-group" style="flex: 1;">
+          <div class="form-group">
             <label for="modal-task-count-input" class="form-label">TARGET REPS:</label>
             <input type="number" id="modal-task-count-input" class="form-input" min="1" max="50" value="1">
           </div>
@@ -1067,7 +1067,7 @@
       <div class="modal-body">
         <div class="custom-ach-form">
           <input type="text" id="custom-ach-title" class="form-input" placeholder="Custom milestone title..." maxlength="50">
-          <div style="display: flex; gap: 6px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px;">
             <input type="number" id="custom-ach-coins" class="form-input" min="5" max="500" value="25" title="Coin reward" aria-label="Coin reward">
             <input type="number" id="custom-ach-exp" class="form-input" min="5" max="500" value="30" title="EXP reward" aria-label="EXP reward">
             <button id="add-custom-ach-btn" class="btn btn-sm btn-primary" style="white-space: nowrap;">+ ADD</button>
@@ -1164,6 +1164,6 @@
   </script>
 
   <!-- App Entry Script (ES Modules) -->
-  <script type="module" src="js/app.js?v=1.5.0"></script>
+  <script type="module" src="js/app.js?v=1.5.1"></script>
 </body>
 </html>

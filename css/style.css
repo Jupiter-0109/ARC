@@ -78,10 +78,9 @@
 .scanlines-overlay {
   display: none;
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 99999;
   background: linear-gradient(
@@ -108,23 +107,29 @@ body.scanlines-enabled .scanlines-overlay {
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body {
+html {
   width: 100%;
-  height: 100%;
+  background-color: var(--bg-page);
+}
+
+body {
+  width: 100%;
+  min-height: 100dvh;
   background-color: var(--bg-page);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 20px;
   line-height: 1.3;
   user-select: none;
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 /* App Bezel Frame */
 #app-container {
+  width: 100%;
   max-width: var(--app-max-width);
-  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -132,7 +137,8 @@ html, body {
   border-left: var(--border-width) solid var(--border-color);
   border-right: var(--border-width) solid var(--border-color);
   position: relative;
-  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 16px) + 20px);
+  overflow-x: clip;
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 12px) + 20px);
 }
 
 @media (max-width: 540px) {
@@ -331,6 +337,8 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   font-family: var(--font-heading);
   font-size: 10px;
   color: var(--tomato);
@@ -524,7 +532,8 @@ html, body {
 .task-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   background: var(--bg-card);
   border: var(--border-width) solid var(--border-color);
   padding: 8px 10px;
@@ -570,7 +579,7 @@ html, body {
 }
 
 .task-content {
-  flex: 1;
+  flex: 1 1 150px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -660,6 +669,9 @@ html, body {
 
 /* Heatmap Section */
 .heatmap-wrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   padding-bottom: 4px;
   -webkit-overflow-scrolling: touch;
@@ -957,7 +969,7 @@ html, body {
 
 .btn-sm {
   font-size: 9px;
-  min-height: 32px;
+  min-height: 34px;
   padding: 4px 8px;
 }
 
@@ -971,14 +983,22 @@ html, body {
   justify-content: center;
 }
 
+.btn-sm.btn-icon {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+}
+
 /* ==========================================================================
    BOTTOM NAVIGATION
    ========================================================================== */
 .bottom-nav {
   position: fixed;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
   width: 100%;
   max-width: var(--app-max-width);
   height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
@@ -988,7 +1008,7 @@ html, body {
   border-left: var(--border-width) solid var(--border-color);
   border-right: var(--border-width) solid var(--border-color);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   z-index: 1000;
 }
 
@@ -1004,14 +1024,19 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
+  width: 100%;
+  padding: 4px 2px;
   border: none;
   background: transparent;
   color: var(--ink-dim);
   cursor: pointer;
   min-height: var(--tap-min-target);
   font-family: var(--font-heading);
-  font-size: 10px;
+  font-size: clamp(7.5px, 2.3vw, 10px);
+  white-space: nowrap;
+  overflow: hidden;
   transition: background-color 0.1s ease, color 0.1s ease;
 }
 
@@ -1096,6 +1121,13 @@ html, body {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
 }
 
 .form-label {
@@ -1361,7 +1393,11 @@ html, body {
 
 .shop-subtab-btn {
   width: 100%;
-  font-size: 9px;
+  font-size: clamp(7.5px, 2.3vw, 9px);
+  padding: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .shop-subtab-btn.active {
@@ -1828,9 +1864,25 @@ html, body {
     grid-template-columns: 1fr;
     gap: 6px;
   }
+
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .wallet-hero-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wallet-stats-grid {
+    flex: none;
+    width: 100%;
+  }
+
   .tab-view {
     padding: 10px;
-    gap: 11px;
+    gap: 10px;
   }
 
   .retro-card {
@@ -1847,7 +1899,7 @@ html, body {
   }
 
   .live-clock {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .timer-display-box {
@@ -1855,7 +1907,7 @@ html, body {
   }
 
   .timer-digits {
-    font-size: 42px;
+    font-size: clamp(32px, 11vw, 44px);
   }
 
   .focus-summary-stats {
@@ -1880,22 +1932,13 @@ html, body {
     gap: 6px;
   }
 
-  .nav-tab {
-    font-size: 8.5px;
-    gap: 3px;
-  }
-
   .retro-modal {
     padding: 12px;
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 360px) {
   .live-clock {
     display: none;
-  }
-
-  .nav-tab {
-    font-size: 7.5px;
   }
 }
