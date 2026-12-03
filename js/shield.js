@@ -478,26 +478,26 @@ export async function renderShieldCard() {
     <div class="retro-card" id="focus-shield-card">
       <div class="card-header">
         <h2 class="card-title">&#x1F6E1; FOCUS SHIELD</h2>
-        <div style="display:flex; align-items:center; gap:6px;">
+        <div class="card-header-actions">
           <label for="shield-master-toggle" style="font-size:14px; cursor:pointer;">SHIELD:</label>
           <input type="checkbox" id="shield-master-toggle" class="retro-checkbox" ${settings.enabled ? 'checked' : ''}>
           <button class="btn btn-sm btn-icon section-refresh-btn" title="Refresh entire app" aria-label="Refresh entire app"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 104.546 2.914.5.5 0 01.908-.417A6 6 0 118 2v1z"/><path d="M8 0l3 2.5-3 2.5V0z"/></svg></button>
         </div>
       </div>
 
-      <div class="honesty-notice" style="margin: 4px 0; font-size:14px;">
-        &#x26A0; A web app can't block other apps. Focus Shield helps you stay accountable.
+      <div class="honesty-notice" style="margin: 4px 0; font-size:15px;">
+        &#x26A0; Web apps cannot lock native OS apps. Focus Shield builds mindfulness &amp; accountability.
       </div>
 
       <!-- Shield Status Summary -->
-      <div class="setting-row" style="padding: 4px 0; border-bottom: 1px dashed var(--border-color);">
-        <span>STRICT MODE: <strong>${settings.strictMode ? `ON (MAX ${settings.maxLeaves} LEAVES)` : 'OFF'}</strong></span>
-        <span>CLEAN STREAK: <strong style="color:var(--teal);">${stats.cleanStreak} SESSIONS</strong></span>
+      <div class="setting-row" style="padding: 4px 0; border-bottom: 1px dashed var(--border-color); font-size: 16px;">
+        <span>STRICT: <strong>${settings.strictMode ? `ON (MAX ${settings.maxLeaves})` : 'OFF'}</strong></span>
+        <span>CLEAN STREAK: <strong style="color:var(--teal);">${stats.cleanStreak}</strong></span>
       </div>
 
       <!-- App Distraction Budget List -->
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
-        <span style="font-family:var(--font-heading); font-size:11px;">DISTRACTION BUDGETS (SELF-REPORTED):</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:6px;">
+        <span style="font-family:var(--font-heading); font-size:10px;">APP BUDGETS:</span>
         <button id="add-custom-distraction-btn" class="btn btn-sm">+ CUSTOM</button>
       </div>
 
@@ -508,18 +508,18 @@ export async function renderShieldCard() {
           const isOver = used > app.limit;
 
           return `
-            <div class="distraction-item" style="border:1px solid var(--border-color); background:var(--bg-subtle); padding:6px 8px; display:flex; flex-direction:column; gap:4px;">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:17px;">${escapeHTML(app.name)}</strong>
-                <div style="display:flex; gap:6px; align-items:center;">
-                  <span style="font-size:14px; color:${isOver ? 'var(--tomato)' : 'var(--ink)'}; font-weight:bold;">
-                    ${used} / ${app.limit} MIN ${isOver ? '(! OVER)' : ''}
+            <div class="distraction-item" style="border:1px solid var(--border-color); background:var(--bg-subtle); padding:8px; display:flex; flex-direction:column; gap:6px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <strong style="font-size:18px; min-width:0; word-break:break-word;">${escapeHTML(app.name)}</strong>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-left:auto;">
+                  <span style="font-size:15px; color:${isOver ? 'var(--tomato)' : 'var(--ink)'}; font-weight:bold; white-space:nowrap;">
+                    ${used}/${app.limit}m ${isOver ? '(!)' : ''}
                   </span>
-                  <button class="btn btn-sm open-app-budget-btn" data-app-name="${escapeHTML(app.name)}" data-app-limit="${app.limit}">I'M OPENING</button>
-                  <button class="btn btn-sm btn-icon remove-shield-app-btn" data-app-id="${app.id}" title="Remove app">&#x2715;</button>
+                  <button class="btn btn-sm open-app-budget-btn" data-app-name="${escapeHTML(app.name)}" data-app-limit="${app.limit}">OPEN</button>
+                  <button class="btn btn-sm btn-icon remove-shield-app-btn" data-app-id="${app.id}" title="Remove app" aria-label="Remove app">&#x2715;</button>
                 </div>
               </div>
-              <div class="pixel-bar-container" style="height:12px;">
+              <div class="pixel-bar-container" style="height:10px;">
                 <div class="pixel-bar-fill" style="width:${pct}%; background-color:${isOver ? 'var(--tomato)' : 'var(--teal)'};"></div>
               </div>
             </div>

@@ -2,10 +2,26 @@
 
 > Simple, tactile, offline-first personal productivity progressive web application with zero build step, zero dependencies, and an authentic 8-bit arcade aesthetic.
 
-![ARC Version](https://img.shields.io/badge/version-1.3.2-E0A526?style=flat-square)
+![ARC Version](https://img.shields.io/badge/version-1.4.0-E0A526?style=flat-square)
 ![PWA](https://img.shields.io/badge/PWA-Installable-2A9D8F?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20Vanilla%20ES%20Modules-D9534F?style=flat-square)
 ![Offline](https://img.shields.io/badge/offline-Service%20Worker%20%2B%20IndexedDB-2B2B2B?style=flat-square)
+
+---
+
+## What's New in v1.4.0 (Coins, Custom Shop, Daily Penalties & Mobile Polish)
+
+1. **Coins & Custom Reward Shop (`js/economy.js`, SHOP tab)**:
+   - **Earn Coins**: Gain coins automatically for completing tasks (`+10` default, or custom coin reward per task) and clean Focus sessions (`+20` default).
+   - **Create Custom Rewards (LifeUp Pro Style)**: Build your own shop items with custom emoji icons, coin prices, notes, and repeatable or limited-stock limits.
+   - **My Bag & Ledger**: Purchased rewards go to **MY BAG** where you can redeem/use them anytime; **HISTORY** tracks every earned coin, purchase, and penalty.
+2. **Daily Task Penalty System (`js/economy.js`)**:
+   - **Automatic Midnight Audit**: Deducts configurable penalties on day rollover/startup for unfinished scheduled tasks (`-10` default per missed task) or zero-task idle days (`-15` default).
+   - **Daily Penalty Report Modal**: Shows exact breakdown per missed day with a 1-tap **MOVE MISSED TO TODAY** rescue option.
+   - **Live Risk Banner**: Displays today's pending task penalty risk right inside Today's Tasks.
+3. **Mobile Layout Cleanup (`css/style.css`, `index.html`, `js/shield.js`)**:
+   - Unpinned the sticky WHY note on screens `<= 540px` to free up mobile viewport space while scrolling.
+   - Added wrapping card headers, compact top-bar badges, scrollable modals (`max-height: 88dvh`), non-overflowing form inputs, and 4-column bottom navigation.
 
 ---
 

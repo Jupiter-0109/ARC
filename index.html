@@ -31,6 +31,10 @@
         <h1 class="brand-title">ARC</h1>
       </div>
       <div class="top-bar-stats">
+        <button id="top-coin-pill" class="coin-pill" title="Open Reward Shop" aria-label="Coin balance, open shop" data-tour="coin-pill">
+          <span aria-hidden="true">&#x1FA99;</span>
+          <span id="top-coin-count">0</span>
+        </button>
         <div class="live-clock" id="live-clock" aria-label="Current time">--:--</div>
         <button id="quick-theme-btn" class="btn btn-sm btn-icon" title="Toggle Theme" aria-label="Toggle Theme" data-tour="quick-theme">
           CRT
@@ -127,11 +131,13 @@
           <div class="task-controls-header">
             <h2 class="card-title" id="today-date-label">TODAY</h2>
           </div>
-          <div style="display: flex; gap: 6px; align-items: center;">
-            <button id="rollover-tasks-btn" class="btn btn-sm" title="Move unfinished tasks to tomorrow">ROLL OVER UNFINISHED</button>
+          <div class="card-header-actions">
+            <button id="rollover-tasks-btn" class="btn btn-sm" title="Move unfinished tasks to tomorrow" aria-label="Move unfinished tasks to tomorrow">ROLL OVER</button>
             <button class="btn btn-sm btn-icon section-refresh-btn" title="Refresh entire app" aria-label="Refresh entire app"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 104.546 2.914.5.5 0 01.908-.417A6 6 0 118 2v1z"/><path d="M8 0l3 2.5-3 2.5V0z"/></svg></button>
           </div>
         </div>
+
+        <div id="today-penalty-hint" class="penalty-hint" style="display: none;"></div>
 
         <div class="task-list" id="task-list" role="list">
           <!-- Dynamically populated -->
@@ -225,9 +231,9 @@
         <!-- Ambient Soundscape Generator Card (Procedural Web Audio) -->
         <div class="retro-card" id="ambient-sound-card" style="width: 100%;" data-tour="ambient-sound">
           <div class="card-header">
-            <h2 class="card-title">&#x1F3A7; AMBIENT NOISE (PROCEDURAL)</h2>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <label for="focus-ambient-toggle" style="font-size: 14px; cursor: pointer;">AUTO-PLAY:</label>
+            <h2 class="card-title">&#x1F3A7; AMBIENT NOISE</h2>
+            <div class="card-header-actions">
+              <label for="focus-ambient-toggle" style="font-size: 14px; cursor: pointer;">AUTO:</label>
               <input type="checkbox" id="focus-ambient-toggle" class="retro-checkbox" aria-label="Toggle ambient noise during focus">
               <button class="btn btn-sm btn-icon section-refresh-btn" title="Refresh entire app" aria-label="Refresh entire app"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 104.546 2.914.5.5 0 01.908-.417A6 6 0 118 2v1z"/><path d="M8 0l3 2.5-3 2.5V0z"/></svg></button>
             </div>
@@ -257,6 +263,89 @@
         <!-- Focus Shield Card Mount Container -->
         <div id="shield-card-container" style="width: 100%;" data-tour="focus-shield"></div>
       </div>
+
+    </main>
+
+    <!-- ======================================================================
+         SHOP TAB VIEW (LIFEUP PRO STYLE REWARD SHOP & BAG)
+         ====================================================================== -->
+    <main id="view-shop" class="tab-view" role="tabpanel" aria-labelledby="tab-btn-shop">
+
+      <!-- Wallet Hero Card -->
+      <section class="retro-card shop-wallet-card" data-tour="shop-wallet">
+        <div class="card-header">
+          <h2 class="card-title">&#x1FA99; REWARD SHOP</h2>
+          <div class="card-header-actions">
+            <button id="add-shop-item-btn" class="btn btn-sm btn-primary" aria-label="Create custom reward item">+ NEW ITEM</button>
+            <button class="btn btn-sm btn-icon section-refresh-btn" title="Refresh entire app" aria-label="Refresh entire app"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 104.546 2.914.5.5 0 01.908-.417A6 6 0 118 2v1z"/><path d="M8 0l3 2.5-3 2.5V0z"/></svg></button>
+          </div>
+        </div>
+
+        <div class="wallet-hero-row">
+          <div class="wallet-balance-box">
+            <span class="wallet-label">AVAILABLE COINS</span>
+            <div class="wallet-amount">&#x1FA99; <span id="shop-wallet-balance">0</span></div>
+          </div>
+          <div class="wallet-stats-grid">
+            <div class="wallet-stat">
+              <span>EARNED</span>
+              <strong id="shop-stat-earned" style="color: var(--teal);">+0</strong>
+            </div>
+            <div class="wallet-stat">
+              <span>SPENT</span>
+              <strong id="shop-stat-spent" style="color: var(--mustard);">-0</strong>
+            </div>
+            <div class="wallet-stat">
+              <span>PENALTY</span>
+              <strong id="shop-stat-penalties" style="color: var(--tomato);">-0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="shop-subtabs" role="tablist" aria-label="Shop Sections">
+          <button type="button" class="btn btn-sm shop-subtab-btn active" data-subtab="store">STORE</button>
+          <button type="button" class="btn btn-sm shop-subtab-btn" id="shop-subtab-bag" data-subtab="bag">MY BAG (0)</button>
+          <button type="button" class="btn btn-sm shop-subtab-btn" data-subtab="ledger">HISTORY</button>
+        </div>
+      </section>
+
+      <!-- STORE PANEL -->
+      <section class="retro-card shop-panel" id="shop-panel-store">
+        <div id="shop-items-list" class="shop-items-list" role="list">
+          <!-- Dynamically populated -->
+        </div>
+
+        <div class="shop-empty-box" id="shop-empty-state" style="display: none;">
+          <div class="retro-empty-state">
+            NO CUSTOM REWARDS YET. CREATE ITEMS YOU ACTUALLY WANT TO BUY WITH YOUR COINS!
+          </div>
+          <button id="empty-add-shop-btn" class="btn btn-primary" style="width: 100%;">+ CREATE YOUR FIRST REWARD</button>
+          <div class="shop-templates-label">OR TAP A QUICK STARTER TEMPLATE:</div>
+          <div id="shop-quick-templates" class="shop-quick-templates"></div>
+        </div>
+      </section>
+
+      <!-- MY BAG PANEL -->
+      <section class="retro-card shop-panel" id="shop-panel-bag" style="display: none;">
+        <div class="card-header">
+          <h2 class="card-title">&#x1F392; OWNED REWARDS</h2>
+        </div>
+        <div id="shop-bag-list" class="shop-bag-list"></div>
+        <div class="retro-empty-state" id="shop-bag-empty" style="display: none;">
+          YOUR BAG IS EMPTY. BUY A REWARD IN THE STORE TO UNLOCK IT HERE!
+        </div>
+      </section>
+
+      <!-- LEDGER HISTORY PANEL -->
+      <section class="retro-card shop-panel" id="shop-panel-ledger" style="display: none;">
+        <div class="card-header">
+          <h2 class="card-title">&#x1F4DC; COIN &amp; PENALTY LOG</h2>
+        </div>
+        <div id="shop-ledger-list" class="shop-ledger-list"></div>
+        <div class="retro-empty-state" id="shop-ledger-empty" style="display: none;">
+          NO COIN ACTIVITY RECORDED YET. COMPLETE A TASK OR FOCUS SESSION!
+        </div>
+      </section>
 
     </main>
 
@@ -405,6 +494,43 @@
         </div>
       </section>
 
+      <!-- Economy & Daily Penalty Settings -->
+      <section class="retro-card settings-group" data-tour="settings-economy">
+        <div class="card-header">
+          <h2 class="card-title">&#x1FA99; COINS &amp; DAILY PENALTY</h2>
+          <button class="btn btn-sm btn-icon section-refresh-btn" title="Refresh entire app" aria-label="Refresh entire app"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 104.546 2.914.5.5 0 01.908-.417A6 6 0 118 2v1z"/><path d="M8 0l3 2.5-3 2.5V0z"/></svg></button>
+        </div>
+        <div class="setting-row">
+          <label for="setting-coin-task" class="setting-label">Coins per completed task:</label>
+          <input type="number" id="setting-coin-task" class="setting-input" min="1" max="500" value="10" style="width: 72px;">
+        </div>
+        <div class="setting-row">
+          <label for="setting-coin-focus" class="setting-label">Coins per focus session:</label>
+          <input type="number" id="setting-coin-focus" class="setting-input" min="1" max="500" value="20" style="width: 72px;">
+        </div>
+        <div class="setting-row">
+          <label for="setting-penalty-enable" class="setting-label">Daily penalty at midnight:</label>
+          <input type="checkbox" id="setting-penalty-enable" class="retro-checkbox" checked>
+        </div>
+        <div class="setting-row">
+          <label for="setting-penalty-missed" class="setting-label">Penalty per missed task:</label>
+          <input type="number" id="setting-penalty-missed" class="setting-input" min="0" max="500" value="10" style="width: 72px;">
+        </div>
+        <div class="setting-row">
+          <label for="setting-penalty-idle-enable" class="setting-label">Penalize idle days (0 tasks done):</label>
+          <input type="checkbox" id="setting-penalty-idle-enable" class="retro-checkbox" checked>
+        </div>
+        <div class="setting-row">
+          <label for="setting-penalty-idle" class="setting-label">Idle day penalty amount:</label>
+          <input type="number" id="setting-penalty-idle" class="setting-input" min="0" max="500" value="15" style="width: 72px;">
+        </div>
+        <div class="setting-row">
+          <label for="setting-coin-debt" class="setting-label">Allow negative coin debt:</label>
+          <input type="checkbox" id="setting-coin-debt" class="retro-checkbox">
+        </div>
+        <button id="save-economy-settings-btn" class="btn btn-primary">SAVE ECONOMY &amp; PENALTY</button>
+      </section>
+
       <!-- Backup & Restore -->
       <section class="retro-card settings-group" data-tour="settings-backup">
         <div class="card-header">
@@ -437,7 +563,7 @@
         </div>
         <div class="setting-row">
           <span>Cache version:</span>
-          <strong id="cache-version-display">v1.3.2</strong>
+          <strong id="cache-version-display">v1.4.0</strong>
         </div>
       </section>
 
@@ -454,6 +580,10 @@
       <button class="nav-tab" id="tab-btn-focus" role="tab" aria-selected="false" aria-controls="view-focus">
         <span class="nav-tab-icon" aria-hidden="true">&#x23F1;</span>
         <span>FOCUS</span>
+      </button>
+      <button class="nav-tab" id="tab-btn-shop" role="tab" aria-selected="false" aria-controls="view-shop">
+        <span class="nav-tab-icon" aria-hidden="true">&#x1FA99;</span>
+        <span>SHOP</span>
       </button>
       <button class="nav-tab" id="tab-btn-settings" role="tab" aria-selected="false" aria-controls="view-settings">
         <span class="nav-tab-icon" aria-hidden="true">&#x2699;</span>
@@ -523,6 +653,10 @@
           <label for="modal-task-reminder-input" class="form-label">REMINDER DATE & TIME:</label>
           <input type="datetime-local" id="modal-task-reminder-input" class="form-input">
           <span style="font-size: 14px; color: var(--ink-dim);">Leave blank if no reminder needed</span>
+        </div>
+        <div class="form-group">
+          <label for="modal-task-coins-input" class="form-label">CUSTOM COIN REWARD (OPTIONAL):</label>
+          <input type="number" id="modal-task-coins-input" class="form-input" min="1" max="500" placeholder="Default (10 coins)">
         </div>
       </div>
       <div class="modal-actions">
@@ -741,6 +875,87 @@
       </div>
       <div class="modal-actions">
         <button class="btn btn-primary close-modal-btn">UNDERSTOOD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12. Create / Edit Shop Reward Item Modal -->
+  <div class="modal-backdrop" id="modal-shop-item" role="dialog" aria-modal="true" aria-labelledby="modal-shop-title">
+    <div class="retro-modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-shop-title">// CUSTOM SHOP REWARD</h3>
+        <button class="btn btn-sm btn-icon close-modal-btn" aria-label="Close modal">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="modal-shop-id">
+        <div class="form-group">
+          <label class="form-label">PICK ICON:</label>
+          <div class="icon-picker-grid">
+            <button type="button" class="btn btn-sm icon-choice-btn active">&#x1F381;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x1F3AE;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x2615;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x1F355;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x1F3AC;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x1F3A7;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x1F6CF;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x1F6CD;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x1F4D6;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x1F366;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x2B50;</button>
+            <button type="button" class="btn btn-sm icon-choice-btn">&#x1F3D6;</button>
+          </div>
+          <input type="text" id="modal-shop-icon" class="form-input" maxlength="4" value="🎁" placeholder="Or type any emoji" aria-label="Custom reward icon">
+        </div>
+        <div class="form-group">
+          <label for="modal-shop-title-input" class="form-label">REWARD NAME:</label>
+          <input type="text" id="modal-shop-title-input" class="form-input" placeholder="e.g. 30m Gaming, Iced Coffee" maxlength="50" required>
+        </div>
+        <div class="form-group">
+          <label for="modal-shop-price-input" class="form-label">COIN PRICE:</label>
+          <input type="number" id="modal-shop-price-input" class="form-input" min="1" max="99999" value="30" required>
+          <div class="price-presets-row">
+            <button type="button" class="btn btn-sm price-preset-btn" data-price="15">15</button>
+            <button type="button" class="btn btn-sm price-preset-btn" data-price="30">30</button>
+            <button type="button" class="btn btn-sm price-preset-btn" data-price="50">50</button>
+            <button type="button" class="btn btn-sm price-preset-btn" data-price="100">100</button>
+            <button type="button" class="btn btn-sm price-preset-btn" data-price="250">250</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="modal-shop-desc-input" class="form-label">NOTES (OPTIONAL):</label>
+          <input type="text" id="modal-shop-desc-input" class="form-input" placeholder="e.g. Unlocks 1 episode guilt-free" maxlength="120">
+        </div>
+        <div class="setting-row">
+          <label for="modal-shop-repeatable" class="setting-label">Repeatable purchase:</label>
+          <input type="checkbox" id="modal-shop-repeatable" class="retro-checkbox" checked>
+        </div>
+        <div class="setting-row" id="modal-shop-stock-group" style="display: none;">
+          <label for="modal-shop-stock-input" class="setting-label">Limited stock count:</label>
+          <input type="number" id="modal-shop-stock-input" class="setting-input" min="1" max="999" value="1" style="width: 75px;">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="delete-shop-modal-btn" class="btn btn-danger" style="margin-right: auto; display: none;">DELETE</button>
+        <button class="btn close-modal-btn">CANCEL</button>
+        <button id="save-shop-item-btn" class="btn btn-primary">SAVE REWARD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 13. Daily Penalty Audit Report Modal -->
+  <div class="modal-backdrop" id="modal-penalty-report" role="dialog" aria-modal="true" aria-labelledby="penalty-report-title">
+    <div class="retro-modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="penalty-report-title" style="color: var(--tomato);">// DAILY PENALTY AUDIT</h3>
+        <button class="btn btn-sm btn-icon close-modal-btn" aria-label="Close modal">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <p id="penalty-report-summary" style="font-size: 19px; line-height: 1.3;"></p>
+        <div id="penalty-report-list" class="penalty-report-list"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="penalty-rescue-tasks-btn" class="btn">MOVE MISSED TO TODAY</button>
+        <button class="btn btn-primary close-modal-btn">ACKNOWLEDGE</button>
       </div>
     </div>
   </div>

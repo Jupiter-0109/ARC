@@ -5,13 +5,14 @@
  */
 
 import { store } from './store.js';
-import { openDB, saveTask, saveGoal, getLocalDateString } from './db.js';
+import { openDB, saveTask, getTaskById, saveGoal, getLocalDateString } from './db.js';
 import {
   showToast,
   setupTabs,
   setupClock,
   setupQuickAdd,
   renderHomeScreen,
+  openModal,
   closeModal,
   openGoalModal,
   confirmAction,
@@ -19,6 +20,12 @@ import {
   setupAmbientControls,
   setupSectionRefreshButtons
 } from './ui.js';
+import {
+  registerEconomyUIHelpers,
+  setupShopBindings,
+  runDailyPenaltyAudit,
+  renderShopView
+} from './economy.js';
 
 import { initTimer } from './timer.js';
 import {
@@ -47,11 +54,13 @@ async function bootstrap() {
     // 2. Setup Central Reactive Store UI Subscriptions
     setupReactiveUIListeners();
 
-    // 3. Setup Navigation, Clock, and Quick Add
+    // 3. Setup Navigation, Clock, Quick Add & Economy Shop
     setupTabs();
     setupClock();
     setupQuickAdd();
     setupSectionRefreshButtons();
+    registerEconomyUIHelpers({ showToast, openModal, closeModal, confirmAction });
+    setupShopBindings();
 
     // 4. Setup Focus Mode Timer
     initTimer();
@@ -74,10 +83,14 @@ async function bootstrap() {
     // 8. Setup Modal Listeners (Task, Goal, Close buttons)
     setupModalBindings();
 
-    // 9. Initial Render of Home Screen
+    // 9. Initial Render of Home Screen & Shop
     await renderHomeScreen();
+    await renderShopView();
 
-    // 10. Check and Trigger Onboarding Tour (First launch or What's New)
+    // 10. Check for daily penalties from yesterday/missed days
+    await runDailyPenaltyAudit({ showModalIfPenalized: true });
+
+    // 11. Check and Trigger Onboarding Tour (First launch or What's New)
     initOnboarding();
 
     // 11. Setup Service Worker & PWA Install Handling
@@ -158,6 +171,7 @@ function setupModalBindings() {
       const timeInput = document.getElementById('modal-task-time-input');
       const goalSelect = document.getElementById('modal-task-goal-select');
       const reminderInput = document.getElementById('modal-task-reminder-input');
+      const coinsInput = document.getElementById('modal-task-coins-input');
 
       const title = titleInput ? titleInput.value.trim() : '';
       if (!title) {
@@ -165,14 +179,20 @@ function setupModalBindings() {
         return;
       }
 
+      const existingId = idInput && idInput.value ? idInput.value : undefined;
+      const existingTask = existingId ? await getTaskById(existingId) : null;
+      const customCoins = coinsInput && coinsInput.value ? Math.max(1, parseInt(coinsInput.value, 10) || 0) : null;
+
       const task = {
-        id: idInput && idInput.value ? idInput.value : undefined,
+        ...(existingTask || {}),
+        id: existingId,
         title: title,
         date: dateInput && dateInput.value ? dateInput.value : getLocalDateString(),
         time: timeInput ? timeInput.value : '',
         goalId: goalSelect && goalSelect.value ? goalSelect.value : null,
         reminder: reminderInput && reminderInput.value ? reminderInput.value : null,
-        completed: false
+        coinReward: customCoins,
+        completed: existingTask ? Boolean(existingTask.completed) : false
       };
 
       if (task.reminder) {

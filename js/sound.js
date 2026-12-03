@@ -249,6 +249,62 @@ function synthesizeBreakOver(ctx, destination, masterGainVal) {
   });
 }
 
+/**
+ * 6. 8-Bit Coin / Purchase Pickup Sound (B5 -> E6)
+ */
+function synthesizeCoin(ctx, destination, masterGainVal) {
+  const notes = [987.77, 1318.51]; // B5 -> E6
+  const startTime = ctx.currentTime;
+
+  notes.forEach((freq, idx) => {
+    const noteStart = startTime + idx * 0.075;
+    const dur = idx === 0 ? 0.075 : 0.24;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, noteStart);
+
+    gain.gain.setValueAtTime(0.0001, noteStart);
+    gain.gain.linearRampToValueAtTime(0.16 * masterGainVal, noteStart + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + dur);
+
+    osc.connect(gain);
+    gain.connect(destination);
+
+    osc.start(noteStart);
+    osc.stop(noteStart + dur + 0.02);
+  });
+}
+
+/**
+ * 7. Retro Penalty Buzz (E3 -> C3)
+ */
+function synthesizePenalty(ctx, destination, masterGainVal) {
+  const notes = [196.0, 146.83]; // G3 -> D3
+  const startTime = ctx.currentTime;
+
+  notes.forEach((freq, idx) => {
+    const noteStart = startTime + idx * 0.14;
+    const dur = 0.18;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, noteStart);
+
+    gain.gain.setValueAtTime(0.0001, noteStart);
+    gain.gain.linearRampToValueAtTime(0.15 * masterGainVal, noteStart + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + dur);
+
+    osc.connect(gain);
+    gain.connect(destination);
+
+    osc.start(noteStart);
+    osc.stop(noteStart + dur + 0.02);
+  });
+}
+
 // ============================================================================
 // PLAYBACK CONTROLLER
 // ============================================================================
@@ -281,6 +337,12 @@ export function playSound(soundType) {
       break;
     case 'break_over':
       synthesizeBreakOver(ctx, masterGain, config.volume);
+      break;
+    case 'coin':
+      synthesizeCoin(ctx, masterGain, config.volume);
+      break;
+    case 'penalty':
+      synthesizePenalty(ctx, masterGain, config.volume);
       break;
     case 'chime':
     default:

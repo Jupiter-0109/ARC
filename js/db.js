@@ -4,7 +4,7 @@
  */
 
 const DB_NAME = 'ARC_DB';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbInstance = null;
 
@@ -69,6 +69,25 @@ export function openDB() {
         const leavesStore = db.createObjectStore('shieldLeaves', { keyPath: 'id' });
         leavesStore.createIndex('by_date', 'date', { unique: false });
         leavesStore.createIndex('by_session', 'sessionId', { unique: false });
+      }
+
+      // 6. Custom Reward Shop Items Store
+      if (!db.objectStoreNames.contains('shopItems')) {
+        db.createObjectStore('shopItems', { keyPath: 'id' });
+      }
+
+      // 7. Purchased / Redeemed Inventory Store
+      if (!db.objectStoreNames.contains('shopPurchases')) {
+        const purchaseStore = db.createObjectStore('shopPurchases', { keyPath: 'id' });
+        purchaseStore.createIndex('by_used', 'used', { unique: false });
+        purchaseStore.createIndex('by_item', 'itemId', { unique: false });
+      }
+
+      // 8. Coin & Penalty Audit Ledger Store
+      if (!db.objectStoreNames.contains('coinLedger')) {
+        const ledgerStore = db.createObjectStore('coinLedger', { keyPath: 'id' });
+        ledgerStore.createIndex('by_date', 'date', { unique: false });
+        ledgerStore.createIndex('by_type', 'type', { unique: false });
       }
     };
 
@@ -345,23 +364,133 @@ export async function getShieldLeavesByDate(dateStr) {
 }
 
 // ============================================================================
+// SHOP ITEMS, INVENTORY & COIN LEDGER OPERATIONS
+// ============================================================================
+
+export async function getAllShopItems() {
+  const store = await getStore('shopItems', 'readonly');
+  return new Promise((resolve, reject) => {
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveShopItem(item) {
+  const store = await getStore('shopItems', 'readwrite');
+  if (!item.id) {
+    item.id = 'shop_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+  }
+  if (!item.createdAt) {
+    item.createdAt = Date.now();
+  }
+  return new Promise((resolve, reject) => {
+    const req = store.put(item);
+    req.onsuccess = () => resolve(item);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function deleteShopItem(id) {
+  const store = await getStore('shopItems', 'readwrite');
+  return new Promise((resolve, reject) => {
+    const req = store.delete(id);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function getAllShopPurchases() {
+  const store = await getStore('shopPurchases', 'readonly');
+  return new Promise((resolve, reject) => {
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveShopPurchase(purchase) {
+  const store = await getStore('shopPurchases', 'readwrite');
+  if (!purchase.id) {
+    purchase.id = 'buy_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+  }
+  if (!purchase.purchasedAt) {
+    purchase.purchasedAt = Date.now();
+  }
+  return new Promise((resolve, reject) => {
+    const req = store.put(purchase);
+    req.onsuccess = () => resolve(purchase);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function deleteShopPurchase(id) {
+  const store = await getStore('shopPurchases', 'readwrite');
+  return new Promise((resolve, reject) => {
+    const req = store.delete(id);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function getAllCoinLedger() {
+  const store = await getStore('coinLedger', 'readonly');
+  return new Promise((resolve, reject) => {
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveCoinLedgerEntry(entry) {
+  const store = await getStore('coinLedger', 'readwrite');
+  if (!entry.id) {
+    entry.id = 'coin_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+  }
+  if (!entry.timestamp) {
+    entry.timestamp = Date.now();
+  }
+  if (!entry.date) {
+    entry.date = getLocalDateString(new Date(entry.timestamp));
+  }
+  return new Promise((resolve, reject) => {
+    const req = store.put(entry);
+    req.onsuccess = () => resolve(entry);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// ============================================================================
 // BACKUP / EXPORT / IMPORT / RESET
 // ============================================================================
 
 export async function exportDatabaseData() {
-  const [tasks, goals, focusSessions, shieldUsage, shieldLeaves] = await Promise.all([
-    getAllTasks(),
-    getAllGoals(),
-    getAllFocusSessions(),
-    getAllShieldUsage(),
-    getAllShieldLeaves()
-  ]);
-  return { tasks, goals, focusSessions, shieldUsage, shieldLeaves };
+  const [tasks, goals, focusSessions, shieldUsage, shieldLeaves, shopItems, shopPurchases, coinLedger] =
+    await Promise.all([
+      getAllTasks(),
+      getAllGoals(),
+      getAllFocusSessions(),
+      getAllShieldUsage(),
+      getAllShieldLeaves(),
+      getAllShopItems(),
+      getAllShopPurchases(),
+      getAllCoinLedger()
+    ]);
+  return { tasks, goals, focusSessions, shieldUsage, shieldLeaves, shopItems, shopPurchases, coinLedger };
 }
 
 export async function clearDatabaseData() {
   const db = await openDB();
-  const storeNames = ['tasks', 'goals', 'focusSessions', 'shieldUsage', 'shieldLeaves'];
+  const storeNames = [
+    'tasks',
+    'goals',
+    'focusSessions',
+    'shieldUsage',
+    'shieldLeaves',
+    'shopItems',
+    'shopPurchases',
+    'coinLedger'
+  ];
   return Promise.all(
     storeNames.map((name) => {
       if (!db.objectStoreNames.contains(name)) return Promise.resolve(true);
@@ -407,6 +536,24 @@ export async function importDatabaseData(data) {
     const tx = db.transaction('shieldLeaves', 'readwrite');
     const store = tx.objectStore('shieldLeaves');
     for (const l of data.shieldLeaves) store.put(l);
+  }
+
+  if (Array.isArray(data.shopItems) && db.objectStoreNames.contains('shopItems')) {
+    const tx = db.transaction('shopItems', 'readwrite');
+    const store = tx.objectStore('shopItems');
+    for (const item of data.shopItems) store.put(item);
+  }
+
+  if (Array.isArray(data.shopPurchases) && db.objectStoreNames.contains('shopPurchases')) {
+    const tx = db.transaction('shopPurchases', 'readwrite');
+    const store = tx.objectStore('shopPurchases');
+    for (const p of data.shopPurchases) store.put(p);
+  }
+
+  if (Array.isArray(data.coinLedger) && db.objectStoreNames.contains('coinLedger')) {
+    const tx = db.transaction('coinLedger', 'readwrite');
+    const store = tx.objectStore('coinLedger');
+    for (const c of data.coinLedger) store.put(c);
   }
 
   return true;

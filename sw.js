@@ -4,7 +4,7 @@
  * and IndexedDB task completion on action click.
  */
 
-const CACHE_NAME = 'arc-cache-v1.3.2';
+const CACHE_NAME = 'arc-cache-v1.4.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -18,6 +18,7 @@ const PRECACHE_ASSETS = [
   './js/store.js',
   './js/sound.js',
   './js/shield.js',
+  './js/economy.js',
   './js/db.js',
   './js/ui.js',
   './js/timer.js',

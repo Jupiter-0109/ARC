@@ -14,6 +14,13 @@ import {
 import { getSoundSettings, saveSoundSettings, getAmbientSettings, saveAmbientSettings, playSound, ensureAudioContext } from './sound.js';
 import { getShieldSettings, saveShieldSettings, renderShieldCard } from './shield.js';
 import { startTour } from './onboarding.js';
+import {
+  exportEconomyState,
+  importEconomyState,
+  resetEconomyLocalStorage,
+  getEconomyConfig,
+  saveEconomyConfig
+} from './economy.js';
 
 const STORAGE_KEYS = {
   WHY: 'arc_user_why',
@@ -259,7 +266,8 @@ export function exportAllSettings() {
     bestStreak: getBestStreak(),
     soundSettings: getSoundSettings(),
     shieldSettings: getShieldSettings(),
-    ambientSettings: getAmbientSettings()
+    ambientSettings: getAmbientSettings(),
+    economy: exportEconomyState()
   };
 }
 
@@ -277,6 +285,7 @@ export function importAllSettings(imported) {
   if (imported.soundSettings) saveSoundSettings(imported.soundSettings);
   if (imported.shieldSettings) saveShieldSettings(imported.shieldSettings);
   if (imported.ambientSettings) saveAmbientSettings(imported.ambientSettings);
+  if (imported.economy) importEconomyState(imported.economy);
 }
 
 export async function exportCompleteBackup() {
@@ -341,6 +350,7 @@ export async function resetAllData() {
   localStorage.removeItem('arc_ambient_config');
   localStorage.removeItem('arc_onboarding_state');
   localStorage.removeItem('arc_active_timer_state');
+  resetEconomyLocalStorage();
   saveAmbientSettings({ enabled: false, preset: 'tape_hiss', volume: 0.4 });
 
   applyThemeToDOM('paper');
@@ -578,6 +588,41 @@ export function setupSettingsView(uiCallbacks) {
   if (testNotifBtn && testNotification) {
     testNotifBtn.addEventListener('click', () => {
       testNotification();
+    });
+  }
+
+  // 7b. Economy & Daily Penalty Settings
+  const coinTaskInput = document.getElementById('setting-coin-task');
+  const coinFocusInput = document.getElementById('setting-coin-focus');
+  const penaltyEnable = document.getElementById('setting-penalty-enable');
+  const penaltyMissed = document.getElementById('setting-penalty-missed');
+  const penaltyIdleEnable = document.getElementById('setting-penalty-idle-enable');
+  const penaltyIdle = document.getElementById('setting-penalty-idle');
+  const coinDebt = document.getElementById('setting-coin-debt');
+  const saveEconBtn = document.getElementById('save-economy-settings-btn');
+
+  const currentEcon = getEconomyConfig();
+  if (coinTaskInput) coinTaskInput.value = currentEcon.taskReward;
+  if (coinFocusInput) coinFocusInput.value = currentEcon.focusReward;
+  if (penaltyEnable) penaltyEnable.checked = currentEcon.penaltyEnabled;
+  if (penaltyMissed) penaltyMissed.value = currentEcon.missedTaskPenalty;
+  if (penaltyIdleEnable) penaltyIdleEnable.checked = currentEcon.idlePenaltyEnabled;
+  if (penaltyIdle) penaltyIdle.value = currentEcon.idleDayPenalty;
+  if (coinDebt) coinDebt.checked = currentEcon.allowNegative;
+
+  if (saveEconBtn) {
+    saveEconBtn.addEventListener('click', () => {
+      saveEconomyConfig({
+        taskReward: parseInt(coinTaskInput?.value, 10) || 10,
+        focusReward: parseInt(coinFocusInput?.value, 10) || 20,
+        penaltyEnabled: penaltyEnable ? penaltyEnable.checked : true,
+        missedTaskPenalty: parseInt(penaltyMissed?.value, 10) ?? 10,
+        idlePenaltyEnabled: penaltyIdleEnable ? penaltyIdleEnable.checked : true,
+        idleDayPenalty: parseInt(penaltyIdle?.value, 10) ?? 15,
+        allowNegative: coinDebt ? coinDebt.checked : false
+      });
+      showToast('SAVED: ECONOMY & PENALTY CONFIG');
+      store.emit('tasks_changed');
     });
   }
 

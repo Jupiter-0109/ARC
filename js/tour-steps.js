@@ -11,7 +11,7 @@
  *   since: Semver string when the step was introduced
  */
 
-export const TOUR_VERSION = '1.3.0';
+export const TOUR_VERSION = '1.4.0';
 
 export const tourSteps = [
   // ==========================================================================
@@ -125,6 +125,26 @@ export const tourSteps = [
     description: 'Tap CRT anytime to instantly cycle between Paper retro, CRT Green, and CRT Amber display themes.',
     since: '1.0.0'
   },
+  {
+    id: 'coin-pill',
+    target: '[data-tour="coin-pill"]',
+    tab: 'global',
+    title: 'COIN WALLET',
+    description: 'Earn coins by finishing tasks and focus sessions, and lose coins if tasks go undone. Tap here to open your Reward Shop.',
+    since: '1.4.0'
+  },
+
+  // ==========================================================================
+  // SHOP SCREEN STEPS
+  // ==========================================================================
+  {
+    id: 'shop-wallet',
+    target: '[data-tour="shop-wallet"]',
+    tab: 'shop',
+    title: 'CUSTOM REWARD SHOP',
+    description: 'Create your own rewards like gaming breaks or treats, buy them with coins, and redeem them from My Bag.',
+    since: '1.4.0'
+  },
 
   // ==========================================================================
   // SETTINGS SCREEN STEPS
@@ -144,6 +164,14 @@ export const tourSteps = [
     title: 'DAILY REMINDERS',
     description: 'Schedule offline daily notifications to plan your mornings and keep your productivity habits on track.',
     since: '1.0.0'
+  },
+  {
+    id: 'settings-economy',
+    target: '[data-tour="settings-economy"]',
+    tab: 'settings',
+    title: 'COINS & DAILY PENALTY',
+    description: 'Customize task and focus coin rewards alongside midnight penalties for missed tasks or zero-task days.',
+    since: '1.4.0'
   },
   {
     id: 'settings-backup',

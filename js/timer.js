@@ -24,6 +24,7 @@ import {
   isCurrentSessionBroken,
   initShieldListeners
 } from './shield.js';
+import { awardCoinsForFocusSession } from './economy.js';
 
 const TIMER_STORAGE_KEY = 'arc_active_timer_state';
 
@@ -338,12 +339,13 @@ async function handlePhaseComplete() {
       wasClean: shieldResult.wasClean,
       isBroken: shieldResult.isBroken
     };
-    await saveFocusSession(session);
+    const savedSession = await saveFocusSession(session);
 
     if (shieldResult.isBroken) {
-      showToast(`SESSION BROKEN: EXCEEDED LEAVES LIMIT`);
+      showToast(`SESSION BROKEN: EXCEEDED LEAVES LIMIT (0 COINS)`);
     } else {
-      showToast(`FOCUS SESSION #${currentRound} COMPLETED!`);
+      const coinRes = await awardCoinsForFocusSession(savedSession);
+      showToast(coinRes.delta > 0 ? `FOCUS #${currentRound} DONE! +${coinRes.delta} COINS` : `FOCUS SESSION #${currentRound} COMPLETED!`);
     }
 
     await updateTodayFocusSummary();

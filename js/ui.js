@@ -42,6 +42,14 @@ import {
   isAmbientPlaying,
   ensureAudioContext
 } from './sound.js';
+import {
+  awardCoinsForTaskToggle,
+  renderShopView,
+  renderTodayPenaltyHint,
+  runDailyPenaltyAudit,
+  getEconomyConfig,
+  updateCoinBalanceBadges
+} from './economy.js';
 
 // Cached memory data to avoid unnecessary full re-queries
 let cachedTasks = [];
@@ -124,6 +132,7 @@ export function setupTabs() {
   const tabs = [
     { btnId: 'tab-btn-home', viewId: 'view-home' },
     { btnId: 'tab-btn-focus', viewId: 'view-focus' },
+    { btnId: 'tab-btn-shop', viewId: 'view-shop' },
     { btnId: 'tab-btn-settings', viewId: 'view-settings' }
   ];
 
@@ -156,6 +165,8 @@ export function setupTabs() {
       } else if (viewId === 'view-focus') {
         refreshFocusTaskOptions();
         renderShieldCard();
+      } else if (viewId === 'view-shop') {
+        renderShopView();
       }
     });
   });
@@ -472,6 +483,8 @@ export async function renderTodayTasks(allTasks) {
   const listEl = document.getElementById('task-list');
   const emptyEl = document.getElementById('tasks-empty-state');
 
+  renderTodayPenaltyHint(todayTasks);
+
   if (!listEl) return;
   listEl.innerHTML = '';
 
@@ -481,6 +494,8 @@ export async function renderTodayTasks(allTasks) {
   }
   if (emptyEl) emptyEl.style.display = 'none';
 
+  const econConfig = getEconomyConfig();
+
   todayTasks.forEach((task) => {
     const item = document.createElement('div');
     item.className = `task-item ${task.completed ? 'completed' : ''}`;
@@ -488,12 +503,19 @@ export async function renderTodayTasks(allTasks) {
     item.setAttribute('data-task-id', task.id);
 
     const goalName = task.goalId ? goalMap.get(task.goalId) : null;
+    const expectedCoins = parseInt(task.coinReward, 10) || econConfig.taskReward;
+    const coinTag = task.completed && task.coinsAwarded > 0
+      ? `<span class="task-coin-tag earned">+${task.coinsAwarded} &#x1FA99;</span>`
+      : task.penaltyApplied
+      ? `<span class="task-coin-tag penalized">MISSED</span>`
+      : `<span class="task-coin-tag">+${expectedCoins} &#x1FA99;</span>`;
 
     item.innerHTML = `
       <input type="checkbox" class="retro-checkbox task-check-btn" ${task.completed ? 'checked' : ''} aria-label="Toggle task completed">
       <div class="task-content">
         <span class="task-title">${escapeHTML(task.title)}</span>
         <div class="task-meta">
+          ${coinTag}
           ${task.time ? `<span class="task-time-tag">&#x23F0; ${task.time}</span>` : ''}
           ${goalName ? `<span class="task-goal-tag">${escapeHTML(goalName)}</span>` : ''}
           ${task.reminder ? `<span title="Reminder scheduled">&#x1F514;</span>` : ''}
@@ -539,8 +561,13 @@ export async function renderTodayTasks(allTasks) {
     // Checkbox toggle
     const checkbox = item.querySelector('.task-check-btn');
     checkbox.addEventListener('change', async () => {
-      await toggleTaskComplete(task.id);
-      showToast(task.completed ? 'TASK UNCHECKED' : 'TASK DONE!');
+      const updatedTask = await toggleTaskComplete(task.id);
+      const coinRes = await awardCoinsForTaskToggle(updatedTask);
+      if (updatedTask && updatedTask.completed) {
+        showToast(coinRes.delta > 0 ? `TASK DONE! +${coinRes.delta} COINS` : 'TASK DONE!');
+      } else {
+        showToast('TASK UNCHECKED');
+      }
       store.emit('tasks_changed');
     });
 
@@ -574,6 +601,7 @@ export async function openTaskModal(task = null) {
   const timeInput = document.getElementById('modal-task-time-input');
   const goalSelect = document.getElementById('modal-task-goal-select');
   const reminderInput = document.getElementById('modal-task-reminder-input');
+  const coinsInput = document.getElementById('modal-task-coins-input');
   const deleteBtn = document.getElementById('delete-task-modal-btn');
 
   const goals = cachedGoals.length > 0 ? cachedGoals : await getAllGoals();
@@ -596,6 +624,7 @@ export async function openTaskModal(task = null) {
     if (timeInput) timeInput.value = task.time || '';
     if (goalSelect) goalSelect.value = task.goalId || '';
     if (reminderInput) reminderInput.value = task.reminder || '';
+    if (coinsInput) coinsInput.value = task.coinReward || '';
     if (deleteBtn) {
       deleteBtn.style.display = 'inline-flex';
       deleteBtn.onclick = () => {
@@ -614,6 +643,7 @@ export async function openTaskModal(task = null) {
     if (timeInput) timeInput.value = '';
     if (goalSelect) goalSelect.value = '';
     if (reminderInput) reminderInput.value = '';
+    if (coinsInput) coinsInput.value = '';
     if (deleteBtn) deleteBtn.style.display = 'none';
   }
 
@@ -825,22 +855,28 @@ export function setupReactiveUIListeners() {
     renderShieldCard();
   });
 
-  // Midnight Rollover: seamless update without reload!
+  // Midnight Rollover: seamless update + daily penalty audit without reload!
   store.on('midnight_rollover', async ({ newDate }) => {
     showToast(`MIDNIGHT ROLLOVER: ${newDate}`);
+    await runDailyPenaltyAudit({ showModalIfPenalized: true });
     await renderHomeScreen();
     renderShieldCard();
+    renderShopView();
   });
 
   // Full data import or reset
   store.on('data_imported', async () => {
     await renderHomeScreen();
     renderShieldCard();
+    updateCoinBalanceBadges();
+    renderShopView();
   });
 
   store.on('data_reset', async () => {
     await renderHomeScreen();
     renderShieldCard();
+    updateCoinBalanceBadges();
+    renderShopView();
   });
 }
 
